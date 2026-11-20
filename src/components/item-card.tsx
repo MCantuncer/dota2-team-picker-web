@@ -487,9 +487,9 @@ export function placeCard(
   return { top: clampY(screen.height), left: centerX, maxHeight };
 }
 
-/** The sticky site header covers the top of the screen, so the card never goes under it. */
+/** The sticky site header, and the Night Rail under it on Draft, cover the top of the screen, so the card never goes under them. */
 function headerBottom() {
-  return Math.max(0, document.querySelector("header")?.getBoundingClientRect().bottom ?? 0);
+  return Math.max(0, ...[...document.querySelectorAll("body > header, .night-rail")].map((bar) => bar.getBoundingClientRect().bottom));
 }
 
 function useMedia(query: string) {

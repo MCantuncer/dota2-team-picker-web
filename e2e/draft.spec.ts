@@ -317,6 +317,39 @@ test("the draft screen shows the game plan once both teams are in", async ({ pag
   await expectAccessible(page);
 });
 
+test("the Night Rail follows the draft and a step moves to its part of the page", async ({ page }) => {
+  await page.goto("/draft");
+  const ally = page.getByLabel("My team pick, e.g. cm5");
+  await expect(ally).toBeVisible();
+  const rail = page.getByRole("navigation", { name: "Your Night" });
+  const step = (name: string) => rail.getByRole("link", { name });
+  await expect(step("Draft 0 of 10 In")).toHaveAttribute("aria-current", "step");
+  await expect(step("Horn First 10 Minutes")).toHaveAttribute("aria-disabled", "true");
+
+  for (const pick of ["jugg1", "puck2", "mars3", "lion4", "cm5"]) {
+    await ally.fill(pick);
+    await ally.press("Enter");
+  }
+  await expect(step("Draft 5 of 10 In")).toBeVisible();
+  const enemy = page.getByLabel("Enemy pick");
+  for (const pick of ["pa", "sf", "axe", "wd", "lich"]) {
+    await enemy.fill(pick);
+    await enemy.press("Enter");
+  }
+  await expect(step("Draft 10 of 10 In")).toBeVisible();
+
+  // Horn and Game open with the game guide; a click moves there, lights the step and puts the keyboard there.
+  await step("Horn First 10 Minutes").click();
+  await expect(step("Horn First 10 Minutes")).toHaveAttribute("aria-current", "step");
+  await expect(page.getByRole("region", { name: "Your Game" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Your Game" })).toBeInViewport();
+  await step("Game Items, Fights, Skills").click();
+  await expect(step("Game Items, Fights, Skills")).toHaveAttribute("aria-current", "step");
+  await expect(page.getByRole("tab", { name: "Item Build" })).toBeInViewport();
+  // Review stays closed until the game's result is saved.
+  await expect(step("Review After the Game")).toHaveAttribute("aria-disabled", "true");
+});
+
 test("a hero in the player's Top 5 gets its small boost in the draft", async ({ page }) => {
   const email = uniqueEmail("draft-top3");
   await newPlayer(page, email, "Draft Top");

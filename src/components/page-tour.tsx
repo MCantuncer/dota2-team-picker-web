@@ -208,9 +208,9 @@ function toBox(r: DOMRect): Box {
   return { top: r.top, left: r.left, width: r.width, height: r.height };
 }
 
-/** The sticky site header covers the top of the screen, so nothing is lit or placed under it. */
+/** The sticky site header, and the Night Rail under it on Draft, cover the top of the screen, so nothing is lit or placed under them. */
 function headerBottom() {
-  return Math.max(0, document.querySelector("header")?.getBoundingClientRect().bottom ?? 0);
+  return Math.max(0, ...[...document.querySelectorAll("body > header, .night-rail")].map((bar) => bar.getBoundingClientRect().bottom));
 }
 
 function isTyping(target: EventTarget | null) {

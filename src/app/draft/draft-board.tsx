@@ -5,6 +5,8 @@ import { PositionIcon } from "@/components/position-icon";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { GameStoryPanel } from "@/components/game-story-panel";
+import { useNightReport } from "@/components/night-rail";
+import { STAGE_ID } from "@/lib/night-stages";
 import { HeroFace } from "@/components/hero-frame";
 import { HeroInput } from "@/components/hero-input";
 import { readActions } from "@/lib/draft-reader/actions";
@@ -383,6 +385,8 @@ export function DraftBoard({
 
   // Once both teams are in with every ally's position, the game plan for our side.
   const gamePlan = engine ? finishedDraftPlan(engine, picksByPosition, enemies, bracket, matchups, enemyPositions) : null;
+  // The Night Rail above the page follows the draft: how many heroes are in, the game guide, the saved result.
+  useNightReport(allyIds.length + enemies.length, gamePlan !== null, party ? shared.result : null);
 
   // The list this player saw last before their pick, kept for the saved game.
   const shownNow = suggestions.slice(0, 8).map((s) => s.heroId);
@@ -947,7 +951,7 @@ export function DraftBoard({
 
   return (
     <>
-      <div className={`flex flex-col gap-4 border-b border-line pb-5 ${picksFirst ? "-order-2" : ""}`}>
+      <div id={STAGE_ID.draft} tabIndex={-1} className={`flex scroll-mt-48 flex-col gap-4 border-b border-line pb-5 outline-none ${picksFirst ? "-order-2" : ""}`}>
         {/* The page's buttons get their own column on a wide screen, so nothing ever sits part way under
             them: the title with Plan For, then Role and Rank, share the left side and wrap inside it. Below
             that everything is one left-aligned stack, and the settings' labels share one width so the
@@ -1218,7 +1222,7 @@ export function DraftBoard({
               onUndo={isPlanner && !locked ? (heroId) => act({ kind: "remove", heroId }) : undefined}
             />
             {/* Beside the lane on a wide screen, level with the first card; under it on smaller ones. */}
-            <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-4 xl:pt-[3.375rem]">
+            <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-20 xl:pt-[3.375rem]">
               <SuperTeamPanel plan={teamPlan} hero={planHero} enemies={enemies} />
             </aside>
           </>
