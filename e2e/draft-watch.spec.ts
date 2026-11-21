@@ -137,14 +137,18 @@ test("Watch Dota learns a hero's look when you add it by hand, and reads it by i
   await ally.press("Enter");
   await expect(page.getByText("Learned how Invoker looks on your screen")).toBeVisible({ timeout: 10_000 });
 
+  // The tenth hero opened Game On, where a shared screen can still be stopped.
+  const stage = page.locator("#stage-draft");
+  await expect(stage.getByRole("heading", { level: 1 })).toHaveText(/^Game On: /);
+  await expect(stage.getByRole("button", { name: "Stop" })).toBeVisible();
+
   // Next game: the draft starts empty and Watch Dota reads Invoker on its own.
+  await page.getByRole("button", { name: "Edit Draft" }).click();
   await mine.getByRole("button", { name: "Remove Invoker" }).click();
   await page.getByRole("button", { name: "Stop" }).click();
   await page.getByRole("button", { name: "Watch Dota" }).click();
-  await expect(mine.getByText("Invoker")).toBeVisible({ timeout: 45_000 });
-  // He is in the player's own slot, so he is their hero: the full board shows him marked You.
-  const done = page.getByRole("region", { name: "All 10 Heroes Are In" });
-  await expect(done.getByRole("listitem").filter({ hasText: "Invoker" }).getByText("You", { exact: true })).toBeVisible();
+  // He is in the player's own slot, so he is their hero: Game On opens again and shows him marked You.
+  await expect(stage.getByRole("listitem").filter({ hasText: "Invoker" }).getByText("You", { exact: true })).toBeVisible({ timeout: 45_000 });
 });
 
 test("Watch Dota stops sharing the screen by itself after 4 minutes", async ({ page }, testInfo) => {

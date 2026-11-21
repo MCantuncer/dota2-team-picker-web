@@ -382,6 +382,28 @@ four stages of one night of Dota as steps in a bar that stays under the top bar.
 - The board tells the rail how far the night is (`useNightReport`); the rail is drawn outside the page column, so it
   is there from the first paint and the page does not jump.
 
+## Game On
+
+Game On (`app/draft/game-on-stage.tsx`, wording in `lib/draft-verdict.ts`) is the Draft page's second scene. The
+tenth hero opens it by itself: the picking tools step aside and the page opens as a reading page does, with a Stage.
+
+- **The Stage.** Name line: Game On, the patch chip, the player's role and the rank. Title: the draft's finding from
+  its own numbers (`draftVerdictTitle`): what drafts like the player's won when the snapshot has it, else the checked
+  win chance, else the edge in points (`Enemy Favored by 8.0 Points`). Line: the player's own lane with real lane
+  results (`laneLine`), left out when the plan has no lane for them.
+- **Under the line** sit the edge bar and its three parts (Win Rates, Matchups, Synergy), the same marks as Who Has
+  the Better Chance, at most 34rem wide.
+- **The ten heroes** stand in two lines of Lane Cut tiles on the right from 1024px, under the text from 640px, and
+  as two lists of 36px faces side by side on a phone, every name in full. Radiant is first, as in Dota; with the
+  side known each team says whose it is beside its name.
+- **Buttons:** Edit Draft (Show Draft for a party member who cannot change the board), New Draft and the page tour.
+  While Watch Dota shares the screen, its state and Stop come first. Start Game and In Game sit under the Stage for
+  a signed-in player.
+- **Edit Draft** brings the whole board back as it was; a copper Back to the Game is then the first button of the
+  board's row. Taking a hero out ends the scene, and the next tenth hero opens it again.
+- The change moves the page to its top and puts the keyboard on the Stage; a page that loads with a full board opens
+  on Game On without moving. Your Game, After the Game and the check-in are the same in both scenes.
+
 ## Page Tour
 
 `PageTour` (`components/page-tour.tsx`) is the **?** button that teaches a page by lighting one control at a time. Can

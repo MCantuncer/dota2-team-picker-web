@@ -5,6 +5,8 @@ import { PositionIcon } from "@/components/position-icon";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { GameStoryPanel } from "@/components/game-story-panel";
+import { PositionLabel } from "@/components/position-label";
+import { draftVerdictTitle, laneLine } from "@/lib/draft-verdict";
 import { useNightReport } from "@/components/night-rail";
 import { STAGE_ID } from "@/lib/night-stages";
 import { HeroFace } from "@/components/hero-frame";
@@ -63,7 +65,8 @@ import { PlanForSwitch, TeamSeats } from "./team-seats";
 import { BanFace, BanLine, EmptySlots, Rail, RailSlot } from "./draft-rails";
 import { BetterChance, type DraftOdds } from "./better-chance";
 import { useTeamLineup, type PlannableStack } from "./use-team-lineup";
-import { DraftDone } from "./start-game";
+import { DraftDone, type GameControls } from "./start-game";
+import { GameOnStage } from "./game-on-stage";
 import { PickStrip } from "./pick-strip";
 import { ThreatCard } from "./threat-card";
 import { draftThreats } from "@/lib/engine/threat-plan";
@@ -387,6 +390,24 @@ export function DraftBoard({
   const gamePlan = engine ? finishedDraftPlan(engine, picksByPosition, enemies, bracket, matchups, enemyPositions) : null;
   // The Night Rail above the page follows the draft: how many heroes are in, the game guide, the saved result.
   useNightReport(allyIds.length + enemies.length, gamePlan !== null, party ? shared.result : null);
+  // Game On: once the plan exists the page changes scene by itself, and the picking tools step aside. Edit Draft
+  // brings the board back until Back to the Game; a draft that is no longer full is a draft again anyway.
+  const [isEditing, setEditing] = useState(false);
+  if (isEditing && gamePlan === null) setEditing(false);
+  const isGameOn = gamePlan !== null && !isEditing;
+  // The scene opens at the top of the page with the keyboard on it, since the box the last hero was typed in is gone.
+  // Not when the page loads with a finished draft: nothing changed in front of the player then.
+  const wasPicking = useRef(false);
+  useEffect(() => {
+    if (!isGameOn) {
+      wasPicking.current = true;
+      return;
+    }
+    if (!wasPicking.current) return;
+    wasPicking.current = false;
+    window.scrollTo({ top: 0 });
+    document.getElementById(STAGE_ID.draft)?.focus({ preventScroll: true });
+  }, [isGameOn]);
 
   // The list this player saw last before their pick, kept for the saved game.
   const shownNow = suggestions.slice(0, 8).map((s) => s.heroId);
@@ -823,41 +844,37 @@ export function DraftBoard({
   // All 10 heroes in: both teams in position order as Dota's loading screen shows them, with Start Game when signed in.
   const byPosition = <T extends { position: Position | null }>(list: T[]) =>
     [...list].sort((a, b) => (a.position ?? 6) - (b.position ?? 6));
+  const doneOurs = byPosition(resolved).map((a) => {
+    const isYou = a.position === myPosition;
+    const playerId = a.position ? teamPlan?.slots.find((slot) => slot.position === a.position)?.playerId : undefined;
+    return {
+      id: a.heroId,
+      name: hero(a.heroId).name,
+      portrait: portraits[a.heroId],
+      isYou,
+      player: !isYou && playerId ? (planNames[playerId] ?? null) : null,
+    };
+  });
+  const doneTheirs = byPosition(resolvedEnemies).map((e) => ({ id: e.heroId, name: hero(e.heroId).name, portrait: portraits[e.heroId] }));
+  const gameControls: GameControls | null =
+    checkInBoard && !game.answered
+      ? {
+          ready: game.id !== null,
+          startedAt: game.startedAt,
+          busy: game.busy,
+          error: game.error,
+          onStart: () => void game.start(),
+          onStop: () => void game.stop(),
+          onOver: () => {
+            if (!game.id) return;
+            // In a party, ask the job to look for the result now.
+            if (party && !shared.result) void shared.findResult();
+            openCheckInNow(game.id);
+          },
+        }
+      : null;
   const draftDone = isFullBoard(draft) ? (
-    <DraftDone
-      ours={byPosition(resolved).map((a) => {
-        const isYou = a.position === myPosition;
-        const playerId = a.position ? teamPlan?.slots.find((slot) => slot.position === a.position)?.playerId : undefined;
-        return {
-          id: a.heroId,
-          name: hero(a.heroId).name,
-          portrait: portraits[a.heroId],
-          isYou,
-          player: !isYou && playerId ? (planNames[playerId] ?? null) : null,
-        };
-      })}
-      theirs={byPosition(resolvedEnemies).map((e) => ({ id: e.heroId, name: hero(e.heroId).name, portrait: portraits[e.heroId] }))}
-      isDire={mySide === null ? null : mySide === "dire"}
-      edge={draftEdge(engine, allyIds, enemies, bracket)}
-      game={
-        checkInBoard && !game.answered
-          ? {
-              ready: game.id !== null,
-              startedAt: game.startedAt,
-              busy: game.busy,
-              error: game.error,
-              onStart: () => void game.start(),
-              onStop: () => void game.stop(),
-              onOver: () => {
-                if (!game.id) return;
-                // In a party, ask the job to look for the result now.
-                if (party && !shared.result) void shared.findResult();
-                openCheckInNow(game.id);
-              },
-            }
-          : null
-      }
-    />
+    <DraftDone ours={doneOurs} theirs={doneTheirs} isDire={mySide === null ? null : mySide === "dire"} edge={draftEdge(engine, allyIds, enemies, bracket)} game={gameControls} />
   ) : null;
   const myPart =
     draftDone ? (
@@ -944,6 +961,9 @@ export function DraftBoard({
     chance: teamWinChance(engine, ours, enemies, bracket),
   });
   const oddsNow = oddsOf(allyIds);
+  // What teams with drafts like this won, once all 10 heroes are in and the side is known.
+  const winRange = draftWinRange(engine, oddsNow.edge, allyIds.length + enemies.length, mySide);
+  const patchName = engine.data.patch?.release?.name ?? engine.data.patch?.name ?? null;
 
   // A phone that follows a PC (the PC reads Dota, or put heroes on this board) shows the picks before the board: the
   // PC fills the board, the phone is for the answer. A phone the heroes are typed on keeps the boxes on top.
@@ -951,117 +971,168 @@ export function DraftBoard({
 
   return (
     <>
-      <div id={STAGE_ID.draft} tabIndex={-1} className={`flex scroll-mt-48 flex-col gap-4 border-b border-line pb-5 outline-none ${picksFirst ? "-order-2" : ""}`}>
-        {/* The page's buttons get their own column on a wide screen, so nothing ever sits part way under
-            them: the title with Plan For, then Role and Rank, share the left side and wrap inside it. Below
-            that everything is one left-aligned stack, and the settings' labels share one width so the
-            controls line up. */}
-        <div className="grid gap-x-8 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-center lg:gap-y-4">
-          <div className="flex items-center gap-3 lg:col-start-1 lg:row-start-1">
-            <h1 className="text-xl leading-8 font-semibold tracking-tight text-fg">Draft</h1>
-            {party && <span className="chip chip-accent micro">Party</span>}
-          </div>
-          <div className="flex flex-wrap items-center gap-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:justify-end lg:self-start">
-            {screen.watchControls}
-            {!party && !phone && solo.phoneFollowing && <PhoneFollowingChip />}
-            {!party && !phone && signedIn && !solo.phoneFollowing && <FollowOnPhone />}
-            <button
-              onClick={() => setShowKeys(!showKeys)}
-              aria-expanded={showKeys}
-              aria-controls="draft-keys"
-              aria-label="Keyboard Shortcuts"
-              title="Keyboard Shortcuts"
-              className="btn btn-secondary btn-sm btn-icon max-md:hidden"
-            >
-              <Icon name="keyboard" />
-            </button>
-            {!locked && (
-              <>
-                <button onClick={undo} disabled={!canUndo} className="btn btn-secondary btn-sm">
-                  <Icon name="undo" />
-                  Undo
-                </button>
+      {isGameOn ? (
+        <GameOnStage
+          title={draftVerdictTitle(oddsNow.edge, oddsNow.chance, winRange)}
+          line={laneLine(gamePlan.lanes, picksByPosition[myPosition - 1] ?? null, (id) => hero(id).name)}
+          facts={
+            <>
+              {patchName && <span className="chip chip-accent num">{patchName}</span>}
+              {!notPlaying && <PositionLabel position={myPosition} size={14} iconClassName="text-muted" />}
+              <span>{rank ? RANKS[rank - 1] : party ? PLANNER_RANK.name : ALL_RANKS.name}</span>
+              {party && <span className="chip chip-accent micro">Party</span>}
+            </>
+          }
+          ours={doneOurs}
+          theirs={doneTheirs}
+          side={mySide}
+          odds={oddsNow}
+          range={winRange}
+          game={gameControls}
+          actions={
+            <>
+              {/* A screen being shared can always be stopped from here. */}
+              {screen.watching && screen.watchControls}
+              <button onClick={() => setEditing(true)} data-tour="game-on-edit" className="btn btn-secondary btn-sm">
+                <Icon name="pencil" />
+                {locked ? "Show Draft" : "Edit Draft"}
+              </button>
+              {!locked && (
                 <button
                   onClick={() => {
                     startOver();
-                    allyRef.current?.focus();
+                    refocus("ally");
                   }}
-                  disabled={!draft.length}
                   className="btn btn-secondary btn-sm"
                 >
                   <Icon name="plus" />
                   New Draft
                 </button>
-              </>
-            )}
-            <PageTour tour="draft" />
-          </div>
-          <div className="flex flex-col items-start gap-3 max-lg:[&_.micro]:w-14 max-lg:[&_.micro]:shrink-0 lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6">
-            <div className="flex items-center gap-2" data-tour="draft-role">
-              <span className="micro text-muted" id="my-position">
-                Role
-              </span>
-              <div className="lane-seg lane-seg-sm max-sm:[&>button]:px-2.5" role="group" aria-labelledby="my-position">
-                {POSITIONS.map((p) => {
-                  const waiting = waitingSeats.find((s) => s.position === p);
-                  return (
-                    <button
-                      key={p}
-                      aria-pressed={myPosition === p}
-                      aria-label={POSITION_NAMES[p - 1]}
-                      title={waiting ? `Seat Waiting for ${waiting.name}` : POSITION_NAMES[p - 1]}
-                      disabled={Boolean(waiting)}
-                      onClick={() => void choosePosition(p)}
-                      className="inline-flex items-center gap-1.5"
-                    >
-                      <PositionIcon position={p} size={16} />
-                      {/* Below xl only the chosen role keeps its name, so the row stays left of the page's buttons. */}
-                      <span className={myPosition === p ? "" : "max-xl:hidden"}>{POSITION_NAMES[p - 1]}</span>
-                    </button>
-                  );
-                })}
+              )}
+              <PageTour tour="draft" />
+            </>
+          }
+        />
+      ) : (
+        <div id={STAGE_ID.draft} tabIndex={-1} className={`flex scroll-mt-48 flex-col gap-4 border-b border-line pb-5 outline-none ${picksFirst ? "-order-2" : ""}`}>
+          {/* The page's buttons get their own column on a wide screen, so nothing ever sits part way under
+              them: the title with Plan For, then Role and Rank, share the left side and wrap inside it. Below
+              that everything is one left-aligned stack, and the settings' labels share one width so the
+              controls line up. */}
+          <div className="grid gap-x-8 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-center lg:gap-y-4">
+            <div className="flex items-center gap-3 lg:col-start-1 lg:row-start-1">
+              <h1 className="text-xl leading-8 font-semibold tracking-tight text-fg">Draft</h1>
+              {party && <span className="chip chip-accent micro">Party</span>}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:justify-end lg:self-start">
+              {gamePlan && (
+                <button onClick={() => setEditing(false)} className="btn btn-primary btn-sm">
+                  <Icon name="play" />
+                  Back to the Game
+                </button>
+              )}
+              {screen.watchControls}
+              {!party && !phone && solo.phoneFollowing && <PhoneFollowingChip />}
+              {!party && !phone && signedIn && !solo.phoneFollowing && <FollowOnPhone />}
+              <button
+                onClick={() => setShowKeys(!showKeys)}
+                aria-expanded={showKeys}
+                aria-controls="draft-keys"
+                aria-label="Keyboard Shortcuts"
+                title="Keyboard Shortcuts"
+                className="btn btn-secondary btn-sm btn-icon max-md:hidden"
+              >
+                <Icon name="keyboard" />
+              </button>
+              {!locked && (
+                <>
+                  <button onClick={undo} disabled={!canUndo} className="btn btn-secondary btn-sm">
+                    <Icon name="undo" />
+                    Undo
+                  </button>
+                  <button
+                    onClick={() => {
+                      startOver();
+                      allyRef.current?.focus();
+                    }}
+                    disabled={!draft.length}
+                    className="btn btn-secondary btn-sm"
+                  >
+                    <Icon name="plus" />
+                    New Draft
+                  </button>
+                </>
+              )}
+              <PageTour tour="draft" />
+            </div>
+            <div className="flex flex-col items-start gap-3 max-lg:[&_.micro]:w-14 max-lg:[&_.micro]:shrink-0 lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6">
+              <div className="flex items-center gap-2" data-tour="draft-role">
+                <span className="micro text-muted" id="my-position">
+                  Role
+                </span>
+                <div className="lane-seg lane-seg-sm max-sm:[&>button]:px-2.5" role="group" aria-labelledby="my-position">
+                  {POSITIONS.map((p) => {
+                    const waiting = waitingSeats.find((s) => s.position === p);
+                    return (
+                      <button
+                        key={p}
+                        aria-pressed={myPosition === p}
+                        aria-label={POSITION_NAMES[p - 1]}
+                        title={waiting ? `Seat Waiting for ${waiting.name}` : POSITION_NAMES[p - 1]}
+                        disabled={Boolean(waiting)}
+                        onClick={() => void choosePosition(p)}
+                        className="inline-flex items-center gap-1.5"
+                      >
+                        <PositionIcon position={p} size={16} />
+                        {/* Below xl only the chosen role keeps its name, so the row stays left of the page's buttons. */}
+                        <span className={myPosition === p ? "" : "max-xl:hidden"}>{POSITION_NAMES[p - 1]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              {/* Phones can't hover for the reason a Role is off, so it is written out. */}
+              {waitingSeats.length > 0 && (
+                <p className="text-xs text-muted sm:hidden">
+                  {waitingSeats.map((s) => `${POSITION_NAMES[s.position - 1]} is waiting for ${s.name}.`).join(" ")}
+                </p>
+              )}
+              <div className="flex items-center gap-2 max-sm:w-full">
+                <span className="micro text-muted" id="draft-rank">
+                  Rank
+                </span>
+                <RankRow
+                  labelledBy="draft-rank"
+                  choices={[party ? PLANNER_RANK : ALL_RANKS, ...RANK_CHOICES]}
+                  value={rank}
+                  onChange={(next) => void setRank(next)}
+                  lockedWhy={isPlanner ? undefined : `${plannerName} sets the party rank`}
+                />
               </div>
             </div>
-            {/* Phones can't hover for the reason a Role is off, so it is written out. */}
-            {waitingSeats.length > 0 && (
-              <p className="text-xs text-muted sm:hidden">
-                {waitingSeats.map((s) => `${POSITION_NAMES[s.position - 1]} is waiting for ${s.name}.`).join(" ")}
-              </p>
+            {party ? (
+              <div className="max-lg:[&_.micro]:w-14 max-lg:[&_.micro]:shrink-0 lg:col-start-2 lg:row-start-1">
+                <PlanForSwitch mode="team" onJustMe={() => {}} onTeam={() => {}} lockedWhy="Leave the Party to Plan Just for You" />
+              </div>
+            ) : (
+              <div className="max-lg:[&_.micro]:w-14 max-lg:[&_.micro]:shrink-0 lg:col-start-2 lg:row-start-1">
+                <PlanForSwitch
+                  mode={lineup.mode}
+                  onJustMe={lineup.justMe}
+                  onTeam={() => {
+                    lineup.team();
+                    // The teammates' picks are what Team adds, so show them straight away.
+                    setView("players");
+                  }}
+                />
+              </div>
             )}
-            <div className="flex items-center gap-2 max-sm:w-full">
-              <span className="micro text-muted" id="draft-rank">
-                Rank
-              </span>
-              <RankRow
-                labelledBy="draft-rank"
-                choices={[party ? PLANNER_RANK : ALL_RANKS, ...RANK_CHOICES]}
-                value={rank}
-                onChange={(next) => void setRank(next)}
-                lockedWhy={isPlanner ? undefined : `${plannerName} sets the party rank`}
-              />
-            </div>
           </div>
-          {party ? (
-            <div className="max-lg:[&_.micro]:w-14 max-lg:[&_.micro]:shrink-0 lg:col-start-2 lg:row-start-1">
-              <PlanForSwitch mode="team" onJustMe={() => {}} onTeam={() => {}} lockedWhy="Leave the Party to Plan Just for You" />
-            </div>
-          ) : (
-            <div className="max-lg:[&_.micro]:w-14 max-lg:[&_.micro]:shrink-0 lg:col-start-2 lg:row-start-1">
-              <PlanForSwitch
-                mode={lineup.mode}
-                onJustMe={lineup.justMe}
-                onTeam={() => {
-                  lineup.team();
-                  // The teammates' picks are what Team adds, so show them straight away.
-                  setView("players");
-                }}
-              />
-            </div>
-          )}
+          {screen.status}
+          {newPatch && <NewPatchNotice notice={newPatch} />}
         </div>
-        {screen.status}
-        {newPatch && <NewPatchNotice notice={newPatch} />}
-      </div>
+      )}
+      {isGameOn && screen.status}
 
       {!party && phone && solo.synced && solo.ready && (
         <FollowPcPanel
@@ -1071,11 +1142,11 @@ export function DraftBoard({
           side={mySide}
           justRead={solo.freshHero !== null ? (hero(solo.freshHero)?.name ?? null) : null}
           onAddByHand={() => allyRef.current?.focus()}
-          className={picksFirst ? "-order-2" : ""}
+          className={picksFirst && !isGameOn ? "-order-2" : ""}
         />
       )}
 
-      {!isPlanner && (
+      {!isPlanner && !isGameOn && (
         <section aria-labelledby="picks-title" className="flex flex-col gap-3">
           {myPart}
         </section>
@@ -1105,7 +1176,7 @@ export function DraftBoard({
         </p>
       )}
 
-      {locked ? (
+      {isGameOn ? null : locked ? (
         <p className="text-xs text-muted">
           {captainName} enters every hero. Tell them which of your picks you want.
         </p>
@@ -1124,7 +1195,7 @@ export function DraftBoard({
           </p>
         )
       )}
-      {!signedIn && (
+      {!signedIn && !isGameOn && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted">Sign in to use your own heroes and rank.</p>
           <SteamButton next="/draft" small />
@@ -1137,42 +1208,44 @@ export function DraftBoard({
         </p>
       )}
 
-      <section
-        aria-label="Picks and Bans"
-        className="grid rounded-xl bg-surface ring-1 ring-line ring-inset lg:grid-cols-2"
-      >
-        {enemyFirst ? enemyPanel : myTeamPanel}
-        {enemyFirst ? myTeamPanel : enemyPanel}
-        <BanLine
-          count={bans.length}
-          headingId="bans-title"
-          input={
-            !locked && (
-              <HeroInput
-                id="bans"
-                inputRef={bansRef}
-                placeholder="Bans: pa sf am"
-                label="Bans, several at once: pa sf am"
-                search={search}
-                exclude={taken}
-                onPick={(picked) => act(...picked.map(({ heroId }) => ({ kind: "ban" as const, heroId })))}
-                onUndo={() => undoLast("ban")}
-              />
-            )
-          }
+      {!isGameOn && (
+        <section
+          aria-label="Picks and Bans"
+          className="grid rounded-xl bg-surface ring-1 ring-line ring-inset lg:grid-cols-2"
         >
-          {bans.map((id) => (
-            <BanFace
-              key={id}
-              name={hero(id).name}
-              portrait={portraits[id]}
-              onUnban={locked ? undefined : () => act({ kind: "remove", heroId: id })}
-            />
-          ))}
-        </BanLine>
-      </section>
+          {enemyFirst ? enemyPanel : myTeamPanel}
+          {enemyFirst ? myTeamPanel : enemyPanel}
+          <BanLine
+            count={bans.length}
+            headingId="bans-title"
+            input={
+              !locked && (
+                <HeroInput
+                  id="bans"
+                  inputRef={bansRef}
+                  placeholder="Bans: pa sf am"
+                  label="Bans, several at once: pa sf am"
+                  search={search}
+                  exclude={taken}
+                  onPick={(picked) => act(...picked.map(({ heroId }) => ({ kind: "ban" as const, heroId })))}
+                  onUndo={() => undoLast("ban")}
+                />
+              )
+            }
+          >
+            {bans.map((id) => (
+              <BanFace
+                key={id}
+                name={hero(id).name}
+                portrait={portraits[id]}
+                onUnban={locked ? undefined : () => act({ kind: "remove", heroId: id })}
+              />
+            ))}
+          </BanLine>
+        </section>
+      )}
 
-      {seats && party && live.party && (
+      {seats && party && live.party && !isGameOn && (
         <PartyPanel
           party={live.party}
           seats={seats}
@@ -1185,7 +1258,7 @@ export function DraftBoard({
           stacks={stacks}
         />
       )}
-      {!party && (
+      {!party && !isGameOn && (
         <TeamSeats
           mode={lineup.mode}
           seats={lineup.seats}
@@ -1203,60 +1276,68 @@ export function DraftBoard({
         />
       )}
 
-      <section
-        aria-labelledby={isPlanner ? "picks-title" : "plan-title"}
-        className={`${picksFirst ? "-order-1" : ""} ${teamPlan ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22.5rem]" : "flex flex-col gap-3"}`}
-      >
-        {teamPlan ? (
-          <>
-            <TeamPlanLane
-              plan={teamPlan}
+      {!isGameOn && (
+        <section
+          aria-labelledby={isPlanner ? "picks-title" : "plan-title"}
+          className={`${picksFirst ? "-order-1" : ""} ${teamPlan ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22.5rem]" : "flex flex-col gap-3"}`}
+        >
+          {teamPlan ? (
+            <>
+              <TeamPlanLane
+                plan={teamPlan}
+                head={viewHead}
+                hero={planHero}
+                names={planNames}
+                myId={party?.userId ?? SOLO_ME}
+                pooled={pooled}
+                enemies={enemies}
+                onPicked={isPlanner ? (heroId, position) => placeAlly(heroId, position) : undefined}
+                onBanned={isPlanner ? (heroId) => act({ kind: "ban", heroId }) : undefined}
+                onUndo={isPlanner && !locked ? (heroId) => act({ kind: "remove", heroId }) : undefined}
+              />
+              {/* Beside the lane on a wide screen, level with the first card; under it on smaller ones. */}
+              <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-20 xl:pt-[3.375rem]">
+                <SuperTeamPanel plan={teamPlan} hero={planHero} enemies={enemies} />
+              </aside>
+            </>
+          ) : playerColumns ? (
+            <PerPlayerLane
               head={viewHead}
-              hero={planHero}
+              columns={playerColumns}
               names={planNames}
               myId={party?.userId ?? SOLO_ME}
-              pooled={pooled}
+              plan={plan}
+              draftKey={JSON.stringify([allyIds, enemies, enemyPositions, bans])}
+              hero={planHero}
+              heroes={engine.heroes}
               enemies={enemies}
-              onPicked={isPlanner ? (heroId, position) => placeAlly(heroId, position) : undefined}
-              onBanned={isPlanner ? (heroId) => act({ kind: "ban", heroId }) : undefined}
-              onUndo={isPlanner && !locked ? (heroId) => act({ kind: "remove", heroId }) : undefined}
+              gamesOf={(playerId, heroId) => planPlayers[playerId]?.personal[heroId]?.games ?? null}
+              gainOf={(heroId) => pickGain(engine, heroId, allyIds, enemies, bracket)}
+              onPicked={(heroId, position) => placeAlly(heroId, position)}
+              onBanned={(heroId) => act({ kind: "ban", heroId })}
             />
-            {/* Beside the lane on a wide screen, level with the first card; under it on smaller ones. */}
-            <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-20 xl:pt-[3.375rem]">
-              <SuperTeamPanel plan={teamPlan} hero={planHero} enemies={enemies} />
-            </aside>
-          </>
-        ) : playerColumns ? (
-          <PerPlayerLane
-            head={viewHead}
-            columns={playerColumns}
-            names={planNames}
-            myId={party?.userId ?? SOLO_ME}
-            plan={plan}
-            draftKey={JSON.stringify([allyIds, enemies, enemyPositions, bans])}
-            hero={planHero}
-            heroes={engine.heroes}
-            enemies={enemies}
-            gamesOf={(playerId, heroId) => planPlayers[playerId]?.personal[heroId]?.games ?? null}
-            gainOf={(heroId) => pickGain(engine, heroId, allyIds, enemies, bracket)}
-            onPicked={(heroId, position) => placeAlly(heroId, position)}
-            onBanned={(heroId) => act({ kind: "ban", heroId })}
-          />
-        ) : !isPlanner ? (
-          <>
-            {viewHead}
-            <p className="text-sm text-muted">Loading the Team Plan…</p>
-          </>
-        ) : (
-          myPart
-        )}
-        <Announcer
-          text={
-            entered +
-            ((teamPlan || playerColumns) && isPlanner ? "" : mine ? `You're on ${hero(mine.heroId).name}.` : picksSentence(suggestions.map((s) => s.name)))
-          }
-        />
-      </section>
+          ) : !isPlanner ? (
+            <>
+              {viewHead}
+              <p className="text-sm text-muted">Loading the Team Plan…</p>
+            </>
+          ) : (
+            myPart
+          )}
+        </section>
+      )}
+      <Announcer
+        text={
+          entered +
+          (isGameOn
+            ? `Game on. ${draftVerdictTitle(oddsNow.edge, oddsNow.chance, winRange)}.`
+            : (teamPlan || playerColumns) && isPlanner
+              ? ""
+              : mine
+                ? `You're on ${hero(mine.heroId).name}.`
+                : picksSentence(suggestions.map((s) => s.name)))
+        }
+      />
 
       {threats && threats.length > 0 && allyIds.length + enemies.length < 2 * TEAM_SIZE && (
         <ThreatCard
@@ -1267,18 +1348,20 @@ export function DraftBoard({
         />
       )}
 
-      <BetterChance
-        now={oddsNow}
-        plan={teamPlan ? oddsOf(teamPlan.slots.map((slot) => slot.heroId)) : null}
-        picked={allyIds.length + enemies.length}
-        side={mySide ?? "radiant"}
-        range={draftWinRange(engine, oddsNow.edge, allyIds.length + enemies.length, mySide)}
-        rangeLater={engine.data.winRange !== undefined}
-      />
+      {!isGameOn && (
+        <BetterChance
+          now={oddsNow}
+          plan={teamPlan ? oddsOf(teamPlan.slots.map((slot) => slot.heroId)) : null}
+          picked={allyIds.length + enemies.length}
+          side={mySide ?? "radiant"}
+          range={winRange}
+          rangeLater={engine.data.winRange !== undefined}
+        />
+      )}
 
       {gamePlan && resolved.some((a) => a.isGuess) && (
         <p className="notice notice-warn text-sm">
-          This game plan uses guessed positions for some of My Team. Set them above if they are wrong.
+          This game plan uses guessed positions for some of My Team. {isGameOn ? "Open Edit Draft to set them" : "Set them above"} if they are wrong.
         </p>
       )}
       {gamePlan && (

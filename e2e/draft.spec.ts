@@ -217,6 +217,12 @@ test("the draft screen shows what teams with drafts like this won once all 10 he
 
   await enemy.fill("earthshaker");
   await enemy.press("Enter");
+  // The tenth hero opens Game On, and the range is its title.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Game On: Your Team Favored: Drafts Like Yours Won 55% to 58%");
+  await expectAccessible(page);
+
+  // Edit Draft brings the board back, with the whole card.
+  await page.getByRole("button", { name: "Edit Draft" }).click();
   await expect(card).toContainText("Teams With Drafts Like This Won");
   await expect(card.getByTestId("edge-now")).toHaveText("55% to 58%");
   await expect(card).toContainText("from 4,000 ranked games");
@@ -224,6 +230,8 @@ test("the draft screen shows what teams with drafts like this won once all 10 he
 
   await page.getByRole("group", { name: "My Side" }).getByRole("button", { name: "Dire", exact: true }).click();
   await expect(card.getByTestId("edge-now")).toHaveText("42% to 45%");
+  await page.getByRole("button", { name: "Back to the Game" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Game On: Enemy Favored: Drafts Like Yours Won 42% to 45%");
 });
 
 test("in a party the draft is kept for the whole party", async ({ page }) => {
