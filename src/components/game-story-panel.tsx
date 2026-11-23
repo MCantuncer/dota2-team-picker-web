@@ -7,6 +7,7 @@ import { PlayerView, type SimilarDraft } from "./player-view";
 import type { EnemyItem } from "./build-path";
 import { itemArt, StoryTimeline } from "./story-timeline";
 import { ThreatPlanPanel } from "./threat-plan-panel";
+import { FoldsProvider } from "./fold";
 import { ItemCardProvider } from "./item-card";
 import type { DraftThreat } from "@/lib/engine/threat-plan";
 import { STAGE_ID, type NightStep } from "@/lib/night-stages";
@@ -103,25 +104,28 @@ export function GameStoryPanel({ plan, step, heroName, icons, playerNames, myPos
           {action}
         </div>
 
-        <PlayerView
-          step={step ?? "horn"}
-          players={plan.players}
-          heroName={heroName}
-          icons={icons}
-          playerNames={playerNames}
-          myPosition={myPosition}
-          laneOf={laneOf}
-          lanes={plan.lanes}
-          abilities={abilities}
-          skillBuilds={skillBuilds}
-          items={items}
-          headline={plan.story.headline}
-          ready={story.ready}
-          race={story.race}
-          team={team}
-          enemyItems={enemyItems}
-          similar={similar}
-        />
+        {/* A fold the player opened stays open across seats, answers and steps. */}
+        <FoldsProvider>
+          <PlayerView
+            step={step ?? "horn"}
+            players={plan.players}
+            heroName={heroName}
+            icons={icons}
+            playerNames={playerNames}
+            myPosition={myPosition}
+            laneOf={laneOf}
+            lanes={plan.lanes}
+            abilities={abilities}
+            skillBuilds={skillBuilds}
+            items={items}
+            headline={plan.story.headline}
+            ready={story.ready}
+            race={story.race}
+            team={team}
+            enemyItems={enemyItems}
+            similar={similar}
+          />
+        </FoldsProvider>
       </section>
     </ItemCardProvider>
   );

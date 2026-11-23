@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { GamePlan } from "@/lib/engine/game-plan";
@@ -248,6 +248,10 @@ describe("GameStoryPanel", () => {
 
   it("lists each enemy by their worst spell, with the item that answers it, or what to do", () => {
     renderPanel(1);
+    // Closed, the fold says the worst of them; it opens to the tiles.
+    const fold = screen.getByRole("button", { name: /^Who Hurts You/ });
+    expect(fold).toHaveTextContent("Who Hurts You Tank who soaks your damage in your lane, guessed, and 1 more");
+    fireEvent.click(fold);
     const tiles = within(screen.getByRole("region", { name: "Who Hurts You" })).getAllByRole("listitem");
     expect(tiles[0]).toHaveTextContent("In Your Lane, GuessedTank who soaks your damageHero 9Don't focus them.");
     expect(tiles[1]).toHaveTextContent("HexHero 8No spells, no items.Buy Black King Bar, around 17 min.");
