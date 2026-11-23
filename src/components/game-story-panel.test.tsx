@@ -80,8 +80,10 @@ const plan: GamePlan = {
   },
 };
 
-const renderPanel = (myPosition?: number) =>
-  render(<GameStoryPanel plan={plan} heroName={(id) => `Hero ${id}`} icons={{}} playerNames={["Can", null]} myPosition={myPosition} />);
+const panel = (step: "horn" | "game" | null, myPosition?: number) => (
+  <GameStoryPanel step={step} plan={plan} heroName={(id) => `Hero ${id}`} icons={{}} playerNames={["Can", null]} myPosition={myPosition} />
+);
+const renderPanel = (myPosition?: number) => render(panel("game", myPosition));
 
 describe("GameStoryPanel", () => {
   it("tells the story under Game Story: headline, chapters and danger heroes", async () => {
@@ -100,6 +102,7 @@ describe("GameStoryPanel", () => {
     const step = (winRate: number) => ({ games: 1000, winRate });
     render(
       <GameStoryPanel
+        step="game"
         plan={plan}
         heroName={(id) => `Hero ${id}`}
         icons={{}}
@@ -166,7 +169,7 @@ describe("GameStoryPanel", () => {
 
   it("names the enemy item our ready minute races on the Game Story tab", () => {
     const raced = { ...plan, story: { ...plan.story, race: { ready: 17, theirs: { hero: "Hero 9", item: "Battle Fury", minute: 18, around: true } } } };
-    render(<GameStoryPanel plan={raced} heroName={(id) => `Hero ${id}`} icons={{}} playerNames={[]} myPosition={1} />);
+    render(<GameStoryPanel step="game" plan={raced} heroName={(id) => `Hero ${id}`} icons={{}} playerNames={[]} myPosition={1} />);
     const views = within(screen.getByRole("tablist", { name: "Hero 1 view" })).getAllByRole("tab");
     expect(views[1]).toHaveAccessibleDescription("Your team is ready at 17 min. Enemy Hero 9's Battle Fury comes around 18 min.");
     expect(views[1]).toHaveTextContent("Battle Fury ~18");
@@ -177,7 +180,7 @@ describe("GameStoryPanel", () => {
     render(
       <>
         <input aria-label="Search" />
-        <GameStoryPanel plan={plan} heroName={(id) => `Hero ${id}`} icons={{}} playerNames={[]} myPosition={1} />
+        <GameStoryPanel step="game" plan={plan} heroName={(id) => `Hero ${id}`} icons={{}} playerNames={[]} myPosition={1} />
       </>,
     );
     await user.click(screen.getByRole("textbox", { name: "Search" }));
@@ -218,7 +221,7 @@ describe("GameStoryPanel", () => {
 
   it("keeps the viewer's hero open when their position arrives after the first render", () => {
     const { rerender } = renderPanel();
-    rerender(<GameStoryPanel plan={plan} heroName={(id) => `Hero ${id}`} icons={{}} playerNames={["Can", null]} myPosition={2} />);
+    rerender(<GameStoryPanel step="game" plan={plan} heroName={(id) => `Hero ${id}`} icons={{}} playerNames={["Can", null]} myPosition={2} />);
     expect(screen.getByRole("tab", { name: /Hero 2/ })).toHaveAttribute("aria-selected", "true");
   });
 
@@ -231,7 +234,7 @@ describe("GameStoryPanel", () => {
   it("shows the other route under a core item players take instead, with its own minute", () => {
     const [first, ...rest] = plan.players;
     const build = { ...first!.build!, core: first!.build!.core.map((c) => (c.itemId === 116 ? { ...c, or: item(166, "Maelstrom", 15) } : c)) };
-    render(<GameStoryPanel plan={{ ...plan, players: [{ ...first!, build }, ...rest] }} heroName={(id) => `Hero ${id}`} icons={{}} playerNames={["Can", null]} myPosition={1} />);
+    render(<GameStoryPanel step="game" plan={{ ...plan, players: [{ ...first!, build }, ...rest] }} heroName={(id) => `Hero ${id}`} icons={{}} playerNames={["Can", null]} myPosition={1} />);
     expect(screen.getByText(/Or Maelstrom at/)).toHaveTextContent("Or Maelstrom at 15");
   });
 
@@ -269,14 +272,41 @@ describe("GameStoryPanel", () => {
     expect(screen.getByRole("tab", { name: /Hero 2/ })).toHaveFocus();
   });
 
-  it("shows the lane above the tabs as First 10 Minutes, and the player's line under Game Story", async () => {
+  it("shows the lane as First 10 Minutes on the Horn step, and the player's line under Game Story on the Game step", async () => {
     const user = userEvent.setup();
-    renderPanel(1);
+    const { rerender } = render(panel("horn", 1));
     const lane = screen.getByRole("region", { name: "First 10 Minutes" });
     expect(within(lane).getByText("Lane: Hard")).toBeInTheDocument();
     expect(within(lane).getByText("Mid")).toBeInTheDocument();
+    // Horn holds the lane alone: the answers are the Game step, and the lane is not repeated there.
+    expect(screen.queryByRole("tab", { name: "Item Build" })).not.toBeInTheDocument();
+    rerender(panel("game", 1));
+    expect(screen.queryByRole("region", { name: "First 10 Minutes" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Game Story" }));
     expect(screen.getByText("Your timing is Black King Bar at 17 min.")).toBeInTheDocument();
+  });
+
+  it("keeps the seat picked on Horn when the Game step opens, and while the Draft step hides the guide", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(panel("horn", 1));
+    await user.click(screen.getByRole("tab", { name: /Hero 2/ }));
+    rerender(panel(null, 1));
+    expect(screen.queryByRole("region", { name: "Your Game" })).not.toBeInTheDocument();
+    rerender(panel("game", 1));
+    expect(screen.getByRole("region", { name: "Your Game" })).toHaveAttribute("id", "stage-game");
+    expect(screen.getByRole("tab", { name: /Hero 2/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tablist", { name: "Hero 2 view" })).toBeInTheDocument();
+  });
+
+  it("opens the Game step when an answer's key is pressed on Horn", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(panel("horn", 1));
+    screen.getByRole("tab", { name: /Hero 1/ }).focus();
+    await user.keyboard("s");
+    expect(window.location.hash).toBe("#stage-game");
+    rerender(panel("game", 1));
+    expect(screen.getByRole("tab", { name: "Skills and Talents" })).toHaveAttribute("aria-selected", "true");
+    window.history.replaceState(null, "", window.location.pathname);
   });
 
   it("shows the skill plan under Skills and Talents, or says there is none", async () => {
@@ -289,7 +319,7 @@ describe("GameStoryPanel", () => {
       live: "loading" as const,
     };
     const withSkills = { ...plan, players: plan.players.map((p, i) => (i === 0 ? { ...p, skills } : p)) };
-    render(<GameStoryPanel plan={withSkills} heroName={(id) => `Hero ${id}`} icons={{}} playerNames={[]} />);
+    render(<GameStoryPanel step="game" plan={withSkills} heroName={(id) => `Hero ${id}`} icons={{}} playerNames={[]} />);
     await user.click(screen.getByRole("tab", { name: "Skills and Talents" }));
     expect(screen.getByText(skills.buildReason)).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: /Hero 2/ }));
@@ -326,7 +356,7 @@ describe("the game clock", () => {
 
   it("flags the viewer's key item minute with its measured fallback, and gives the team no hand-written plan at 20", async () => {
     const user = userEvent.setup();
-    render(<GameStoryPanel plan={clockPlan} heroName={(id) => `Hero ${id}`} icons={{}} playerNames={[]} myPosition={1} />);
+    render(<GameStoryPanel step="game" plan={clockPlan} heroName={(id) => `Hero ${id}`} icons={{}} playerNames={[]} myPosition={1} />);
     await user.click(screen.getByRole("tab", { name: "Game Story" }));
     expect(screen.getByRole("group", { name: /Fight Here, 17 to 18\. No Black King Bar by 20 min\?$/ })).toBeInTheDocument();
     expect(screen.getByText("31 of 48 high-rank wins without it bought Manta Style next, around 19 min.")).toBeInTheDocument();

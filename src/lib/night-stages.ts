@@ -22,14 +22,14 @@ export interface Stage {
   caption: string;
   /** Behind the player: its marker turns into a tick once they read another stage. */
   done: boolean;
-  /** Where a click goes: a part of this page (`#id`) or the report's page. Null while the stage is still closed. */
+  /** Where a click goes: a step of this page (`#id`) or the report's page. Null while the stage is still closed. */
   href: string | null;
 }
 
 /** A draft nobody has touched yet: what the server draws, and what the rail falls back to between drafts. */
 export const NIGHT_START: Night = { picked: 0, guide: false, report: null };
 
-/** The id of the part of the Draft page each stage moves to. Review has none: it opens the report's page. */
+/** The id of each step's part of the Draft page, and its name in the address. Review has none: it opens the report's page. */
 export const STAGE_ID = { draft: "stage-draft", horn: "stage-horn", game: "stage-game" } as const;
 
 const FULL = 2 * TEAM_SIZE;
@@ -53,15 +53,10 @@ export function isLineFilled(stage: Stage, next: Stage): boolean {
   return stage.done && next.href !== null;
 }
 
-/**
- * The stage being read: the last open part of the page whose top has passed the line under the rail. `topOf` gives a
- * part's distance from the top of the screen, or null when it is not on the page.
- */
-export function stageInView(topOf: (id: string) => number | null, line: number): StageKey {
-  let current: StageKey = "draft";
-  for (const key of ["horn", "game"] as const) {
-    const top = topOf(STAGE_ID[key]);
-    if (top !== null && top <= line) current = key;
-  }
-  return current;
+/** The steps that are views of the Draft page: one is on screen at a time. Review is a page of its own. */
+export type NightStep = Exclude<StageKey, "review">;
+
+/** The step the address names (`#stage-horn`, `#stage-game`); anything else is the Draft step. */
+export function stepFromHash(hash: string): NightStep {
+  return hash === `#${STAGE_ID.horn}` ? "horn" : hash === `#${STAGE_ID.game}` ? "game" : "draft";
 }

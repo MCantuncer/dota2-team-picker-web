@@ -42,7 +42,7 @@ export function GameOnStage({ title, line, facts, ours, theirs, side, odds, rang
     <DoneTeam key="theirs" name={side === null ? "Enemy" : isDire ? "Radiant" : "Dire"} whose={side === null ? undefined : "Enemy"} heroes={theirs} isEnemy />
   );
   return (
-    <div id={STAGE_ID.draft} tabIndex={-1} className="flex scroll-mt-48 flex-col gap-6 outline-none">
+    <div id={STAGE_ID.draft} tabIndex={-1} className="flex flex-col gap-6 outline-none">
       <PageStage
         name="Game On"
         facts={facts}

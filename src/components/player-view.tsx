@@ -14,7 +14,7 @@ import { similarRequest } from "@/lib/similar-games";
 import { useSimilarGames } from "@/lib/use-similar-games";
 import { SimilarGamesAnswer, SimilarPreview, similarPreviewText, type SimilarView } from "./similar-games-answer";
 import { itemForks } from "@/lib/item-forks";
-import { STAGE_ID } from "@/lib/night-stages";
+import { NextStep, showNightStep } from "./night-rail";
 import type { EnemyItem } from "./build-path";
 import { PlayerItems } from "./player-items";
 import { SkillPlanCard } from "./skill-plan-card";
@@ -44,6 +44,8 @@ export interface SimilarDraft {
 
 export interface PlayerViewProps {
   players: PlayerPlan[];
+  /** The step of the night on screen: Horn is the first 10 minutes, Game the four answers. The seats are on both. */
+  step: "horn" | "game";
   heroName: (id: number) => string;
   icons: Record<number, string>;
   playerNames: (string | null)[];
@@ -86,7 +88,7 @@ const VIEW_KEYS: Record<string, View> = { i: "Item Build", g: "Game Story", s: "
  * Your Game mockup, 2026-11-12): the next items, the lane and the ready minute, the first skills. Each view holds
  * only its own part; the team's story is on Game Story alone, so no tab repeats it.
  */
-export function PlayerView({ players, heroName, icons, playerNames, myPosition, laneOf, lanes, abilities, skillBuilds, items, headline, ready, race, team, enemyItems, similar }: PlayerViewProps) {
+export function PlayerView({ players, step, heroName, icons, playerNames, myPosition, laneOf, lanes, abilities, skillBuilds, items, headline, ready, race, team, enemyItems, similar }: PlayerViewProps) {
   const ordered = [...players].sort((a, b) => Number(b.position === myPosition) - Number(a.position === myPosition));
   // The viewer's hero is open until they pick another tab. The viewer's position can arrive after the
   // first render (the draft screen reads it from storage), so a pick is kept per viewer position.
@@ -135,7 +137,9 @@ export function PlayerView({ players, heroName, icons, playerNames, myPosition, 
     if (!to || !views.includes(to)) return;
     e.preventDefault();
     setView(to);
-    document.getElementById(viewTab(to))?.focus();
+    // The answers are the Game step: from Horn the key goes there, and the board puts the keyboard on the step.
+    if (step === "game") document.getElementById(viewTab(to))?.focus();
+    else showNightStep("game");
   };
   return (
     <div className="flex flex-col gap-6" onKeyDown={onKeyDown}>
@@ -175,79 +179,82 @@ export function PlayerView({ players, heroName, icons, playerNames, myPosition, 
         }}
       />
       <div id={`${id}-player-panel`} role="tabpanel" aria-labelledby={playerTab(player.position)} className="flex flex-col gap-6">
-        {lanes && <FirstTenMinutes key={player.position} lanes={lanes} player={player} heroName={heroName} icons={icons} abilities={abilities?.[player.heroId]} />}
-        <Tabs
-          // Where the Night Rail's Game step lands: the four answers for this hero.
-          id={STAGE_ID.game}
-          label={`${heroName(player.heroId)} view`}
-          items={views.map((v) => ({ key: v, id: viewTab(v), controls: `${id}-view-panel`, label: v, describedBy: `${viewTab(v)}-preview`, shortcut: SHORTCUTS[v], tour: VIEW_TOURS[v] }))}
-          selected={view}
-          onSelect={(key) => setView(key as View)} // The keys are VIEWS.
-          className={`grid scroll-mt-33 gap-2 outline-none sm:gap-3 md:scroll-mt-36 ${views.length === 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-3"}`}
-          buttonClassName="rounded-xl"
-          render={(key, selected) => {
-            const v = key as View; // The keys are VIEWS.
-            return (
-              <span
-                className={`relative flex h-full flex-col gap-4 rounded-xl border p-3 text-left transition-colors sm:px-5 sm:pb-5 sm:pt-4 ${
-                  selected
-                    ? "border-line-hover bg-raised after:absolute after:inset-x-5 after:-bottom-px after:h-0.5 after:rounded-xs after:bg-accent"
-                    : "border-line-strong bg-bg hover:border-line-hover hover:bg-raised"
-                }`}
-              >
-                <span className={`flex items-center justify-center gap-2 text-sm font-semibold sm:justify-between sm:text-base ${selected ? "text-fg" : "text-muted"}`}>
-                  {v}
-                  <kbd aria-hidden className="kbd hidden sm:inline-flex">
-                    {SHORTCUTS[v]}
-                  </kbd>
-                </span>
-                <span aria-hidden className="hidden min-h-13 items-end sm:flex">
-                  {previews[v].node}
-                </span>
-                <span id={`${viewTab(v)}-preview`} className="sr-only">
-                  {previews[v].text}
-                </span>
-              </span>
-            );
-          }}
-        />
-        <div id={`${id}-view-panel`} role="tabpanel" aria-labelledby={viewTab(view)} tabIndex={0} className="pt-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
-          {view === "Item Build" && (
-            <PlayerItems
-              player={player}
-              heroName={heroName}
-              icons={icons}
-              laneNote={lane ? LANE_NOTES[lane.verdict] : undefined}
-              forks={player.build ? itemForks(player.build, skillBuilds?.[player.heroId]?.[player.position]?.itemPaths, items) : []}
-              enemyItems={enemyItems}
+        {step === "horn" && lanes && <FirstTenMinutes key={player.position} lanes={lanes} player={player} heroName={heroName} icons={icons} abilities={abilities?.[player.heroId]} />}
+        {step === "horn" && <NextStep to="game" />}
+        {step === "game" && (
+          <>
+            <Tabs
+              label={`${heroName(player.heroId)} view`}
+              items={views.map((v) => ({ key: v, id: viewTab(v), controls: `${id}-view-panel`, label: v, describedBy: `${viewTab(v)}-preview`, shortcut: SHORTCUTS[v], tour: VIEW_TOURS[v] }))}
+              selected={view}
+              onSelect={(key) => setView(key as View)} // The keys are VIEWS.
+              className={`grid gap-2 sm:gap-3 ${views.length === 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-3"}`}
+              buttonClassName="rounded-xl"
+              render={(key, selected) => {
+                const v = key as View; // The keys are VIEWS.
+                return (
+                  <span
+                    className={`relative flex h-full flex-col gap-4 rounded-xl border p-3 text-left transition-colors sm:px-5 sm:pb-5 sm:pt-4 ${
+                      selected
+                        ? "border-line-hover bg-raised after:absolute after:inset-x-5 after:-bottom-px after:h-0.5 after:rounded-xs after:bg-accent"
+                        : "border-line-strong bg-bg hover:border-line-hover hover:bg-raised"
+                    }`}
+                  >
+                    <span className={`flex items-center justify-center gap-2 text-sm font-semibold sm:justify-between sm:text-base ${selected ? "text-fg" : "text-muted"}`}>
+                      {v}
+                      <kbd aria-hidden className="kbd hidden sm:inline-flex">
+                        {SHORTCUTS[v]}
+                      </kbd>
+                    </span>
+                    <span aria-hidden className="hidden min-h-13 items-end sm:flex">
+                      {previews[v].node}
+                    </span>
+                    <span id={`${viewTab(v)}-preview`} className="sr-only">
+                      {previews[v].text}
+                    </span>
+                  </span>
+                );
+              }}
             />
-          )}
-          {view === "Game Story" && (
-            <div className="flex flex-col gap-10">
-              {headline && <p className="max-w-3xl text-xl font-semibold leading-8 tracking-[-0.02em] text-fg">{headline}</p>}
-              <PlayerLine player={player} onClock={player.position === myPosition} />
-              {team}
+            <div id={`${id}-view-panel`} role="tabpanel" aria-labelledby={viewTab(view)} tabIndex={0} className="pt-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+              {view === "Item Build" && (
+                <PlayerItems
+                  player={player}
+                  heroName={heroName}
+                  icons={icons}
+                  laneNote={lane ? LANE_NOTES[lane.verdict] : undefined}
+                  forks={player.build ? itemForks(player.build, skillBuilds?.[player.heroId]?.[player.position]?.itemPaths, items) : []}
+                  enemyItems={enemyItems}
+                />
+              )}
+              {view === "Game Story" && (
+                <div className="flex flex-col gap-10">
+                  {headline && <p className="max-w-3xl text-xl font-semibold leading-8 tracking-[-0.02em] text-fg">{headline}</p>}
+                  <PlayerLine player={player} onClock={player.position === myPosition} />
+                  {team}
+                </div>
+              )}
+              {view === "Skills and Talents" &&
+                (player.skills ? (
+                  <SkillPlanCard key={player.position} plan={player.skills} abilities={abilities?.[player.heroId]} portrait={icons[player.heroId]} />
+                ) : (
+                  <p className="text-sm text-muted">No skill data for this hero yet.</p>
+                ))}
+              {view === "Similar Games" && similar && (
+                <SimilarGamesAnswer
+                  view={similarView}
+                  position={player.position}
+                  heroName={heroName}
+                  icons={icons}
+                  items={items}
+                  allies={similar.picks.filter((h): h is number => h !== null && h !== player.heroId)}
+                  laneEnemy={laneEnemy}
+                  draftKey={[...similar.picks, ...[...similar.enemies].sort((a, b) => a - b)].join(",")}
+                />
+              )}
             </div>
-          )}
-          {view === "Skills and Talents" &&
-            (player.skills ? (
-              <SkillPlanCard key={player.position} plan={player.skills} abilities={abilities?.[player.heroId]} portrait={icons[player.heroId]} />
-            ) : (
-              <p className="text-sm text-muted">No skill data for this hero yet.</p>
-            ))}
-          {view === "Similar Games" && similar && (
-            <SimilarGamesAnswer
-              view={similarView}
-              position={player.position}
-              heroName={heroName}
-              icons={icons}
-              items={items}
-              allies={similar.picks.filter((h): h is number => h !== null && h !== player.heroId)}
-              laneEnemy={laneEnemy}
-              draftKey={[...similar.picks, ...[...similar.enemies].sort((a, b) => a - b)].join(",")}
-            />
-          )}
-        </div>
+          </>
+        )}
       </div>
     </div>
   );
@@ -255,7 +262,6 @@ export function PlayerView({ players, heroName, icons, playerNames, myPosition, 
 
 /** A row of tabs with arrow key, Home and End movement, as the ARIA tabs pattern asks. */
 function Tabs({
-  id,
   label,
   items,
   selected,
@@ -265,8 +271,6 @@ function Tabs({
   tour,
   render,
 }: {
-  /** Names the row as a place the page can move to; the keyboard lands on the row then. */
-  id?: string;
   label: string;
   /** Marks the tab row for a Page Tour step; each item can mark its own tab with `tour` too. */
   tour?: string;
@@ -289,7 +293,7 @@ function Tabs({
     refs.current[to]?.focus();
   };
   return (
-    <div role="tablist" id={id} tabIndex={id ? -1 : undefined} aria-label={label} className={className} data-tour={tour}>
+    <div role="tablist" aria-label={label} className={className} data-tour={tour}>
       {items.map((item, i) => {
         const on = item.key === selected;
         return (

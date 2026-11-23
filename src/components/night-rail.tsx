@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useSyncExternalStore, type MouseEvent } from "react";
-import { isLineFilled, NIGHT_START, nightStages, stageInView, type Night, type Stage, type StageKey } from "@/lib/night-stages";
+import { useEffect, useRef, useSyncExternalStore, type MouseEvent } from "react";
+import { isLineFilled, NIGHT_START, nightStages, STAGE_ID, stepFromHash, type Night, type NightStep, type Stage } from "@/lib/night-stages";
 import { Icon } from "./icon";
 
 /*
@@ -30,38 +30,71 @@ export function useNightReport(picked: number, guide: boolean, result: { draftId
   useEffect(() => () => report(NIGHT_START), []);
 }
 
-/** A part of the page counts as being read once its top is this close to the top of the screen: just under the rail. */
-const READ_LINE = 160;
-const watchScroll = (onChange: () => void) => {
-  window.addEventListener("scroll", onChange, { passive: true });
-  window.addEventListener("resize", onChange);
+/*
+ * The step on screen. Draft, Horn and Game are views of the Draft page, one at a time, so a step is a screen and not
+ * a long way down the page. The address names it (`#stage-horn`, `#stage-game`), so Back, a reload and a link keep it.
+ */
+const stepListeners = new Set<() => void>();
+const watchStep = (listener: () => void) => {
+  stepListeners.add(listener);
+  window.addEventListener("hashchange", listener);
+  window.addEventListener("popstate", listener);
   return () => {
-    window.removeEventListener("scroll", onChange);
-    window.removeEventListener("resize", onChange);
+    stepListeners.delete(listener);
+    window.removeEventListener("hashchange", listener);
+    window.removeEventListener("popstate", listener);
   };
 };
-const stageOnScreen = () => {
-  // At the foot of the page the last part cannot rise to the line any more, so there every part on screen counts.
-  const room = document.documentElement.scrollHeight - window.innerHeight;
-  const isAtFoot = room > 0 && window.scrollY >= room - 2;
-  return stageInView((id) => document.getElementById(id)?.getBoundingClientRect().top ?? null, isAtFoot ? window.innerHeight : READ_LINE);
+const stepInAddress = () => stepFromHash(window.location.hash);
+const writeStep = (step: NightStep, how: "pushState" | "replaceState") => {
+  window.history[how](null, "", step === "draft" ? window.location.pathname + window.location.search : `#${STAGE_ID[step]}`);
+  for (const listener of stepListeners) listener();
 };
 
-/** Moves the page to a stage's part and puts the keyboard there, so Tab carries on from what is now on screen. */
-function moveTo(e: MouseEvent<HTMLAnchorElement>, id: string) {
+/** Opens a step of the night. False when it was open already. */
+export function showNightStep(step: NightStep): boolean {
+  if (stepInAddress() === step) return false;
+  writeStep(step, "pushState");
+  return true;
+}
+
+/** Starts a step at its top and puts the keyboard on it, so Tab carries on from what is now on screen. */
+export function focusNightStep(step: NightStep) {
+  window.scrollTo({ top: 0 });
+  document.getElementById(STAGE_ID[step])?.focus({ preventScroll: true });
+}
+
+/** The step on screen. Without the game guide there is only Draft, whatever the address says. */
+function useStepOnScreen(guide: boolean): NightStep {
+  const step = useSyncExternalStore<NightStep>(watchStep, stepInAddress, () => "draft");
+  return guide ? step : "draft";
+}
+
+/**
+ * Called by the draft board: the step of the night to show. When the guide goes (a hero was taken out, a new draft),
+ * the address goes back to Draft, so the next finished draft opens on its Game On Stage.
+ */
+export function useNightStep(guide: boolean): NightStep {
+  const hadGuide = useRef(false);
+  useEffect(() => {
+    if (hadGuide.current && !guide && stepInAddress() !== "draft") writeStep("draft", "replaceState");
+    hadGuide.current = guide;
+  }, [guide]);
+  return useStepOnScreen(guide);
+}
+
+function open(e: MouseEvent<HTMLAnchorElement>, step: NightStep) {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  const part = document.getElementById(id);
-  if (!part) return;
   e.preventDefault();
-  const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  part.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-  part.focus({ preventScroll: true });
+  // A step that is open already goes back to its top; a new one is put there by the board once it is drawn.
+  if (!showNightStep(step)) focusNightStep(step);
 }
 
 /**
  * The Night Rail: the four stages of one night of Dota (Draft, Horn, Game, Review) as steps under the top bar of
- * the Draft page. It stays on screen, says how far the night is, lights the stage being read, and a click moves to
- * that part of the page. A stage that is not open yet is dimmed. See docs/design-system.md, Night Rail.
+ * the Draft page. It stays on screen, says how far the night is and lights the step on screen. Draft, Horn and Game
+ * are views of this page: a click swaps what is on screen, it does not move down the page. A stage that is not open
+ * yet is dimmed. See docs/design-system.md, Night Rail.
  */
 export function NightRail() {
   const now = useSyncExternalStore(
@@ -69,17 +102,17 @@ export function NightRail() {
     () => night,
     () => NIGHT_START,
   );
-  const reading = useSyncExternalStore<StageKey>(watchScroll, stageOnScreen, () => "draft");
+  const onScreen = useStepOnScreen(now.guide);
   const stages = nightStages(now);
 
   return (
-    <nav aria-label="Your Night" className="night-rail sticky top-16 z-30 border-b border-line bg-bg">
+    <nav aria-label="Your Night" data-tour="night-rail" className="night-rail sticky top-16 z-30 border-b border-line bg-bg">
       <ol className="page flex h-13 items-center md:h-16">
         {stages.map((stage, i) => {
           const next = stages[i + 1];
           return (
             <li key={stage.key} className={`flex items-center ${next ? "flex-auto" : "flex-none"}`}>
-              <Step stage={stage} isCurrent={stage.key === reading} />
+              <Step stage={stage} isCurrent={stage.key === onScreen} />
               {next && (
                 <span
                   aria-hidden
@@ -128,10 +161,44 @@ function Step({ stage, isCurrent }: { stage: Stage; isCurrent: boolean }) {
         {body}
       </Link>
     );
-  const id = stage.href.slice(1);
+  const step = stepFromHash(stage.href);
   return (
-    <a href={stage.href} onClick={(e) => moveTo(e, id)} aria-current={isCurrent ? "step" : undefined} className={className}>
+    <a href={stage.href} onClick={(e) => open(e, step)} aria-current={isCurrent ? "step" : undefined} className={className}>
       {body}
+    </a>
+  );
+}
+
+/**
+ * The way on at the foot of a step: the next step of the night as one wide control, with the rail's own number,
+ * name and status, so the page never just ends.
+ */
+export function NextStep({ to }: { to: Exclude<NightStep, "draft"> }) {
+  const now = useSyncExternalStore(
+    subscribe,
+    () => night,
+    () => NIGHT_START,
+  );
+  const stage = nightStages(now).find((s) => s.key === to);
+  if (!stage?.href) return null;
+  return (
+    <a
+      href={stage.href}
+      onClick={(e) => open(e, to)}
+      className="group flex min-h-16 items-center gap-4 rounded-xl border border-line-strong bg-bg px-4 py-3 transition-colors hover:border-line-hover hover:bg-raised sm:px-5"
+    >
+      <span aria-hidden className="flex size-7 flex-none items-center justify-center rounded-md bg-accent text-xs font-semibold text-on-accent">
+        {stage.step}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col leading-tight">
+        <span className="micro text-muted">Next</span>{" "}
+        <span className="text-base font-semibold text-fg">
+          {stage.label}: {stage.caption}
+        </span>
+      </span>
+      <span aria-hidden className="flex-none text-muted transition-colors group-hover:text-fg">
+        <Icon name="chevronRight" />
+      </span>
     </a>
   );
 }
