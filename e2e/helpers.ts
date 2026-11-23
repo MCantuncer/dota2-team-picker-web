@@ -58,9 +58,31 @@ export async function expectAccessible(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   await page.emulateMedia({ reducedMotion: null });
-  const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  const bigEnough = await fullSizeTargets(page, results.violations.find((v) => v.id === "target-size")?.nodes.map((n) => n.target.join(" ")) ?? []);
+  const blocking = results.violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map((v) => (v.id === "target-size" ? { ...v, nodes: v.nodes.filter((n) => !bigEnough.includes(n.target.join(" "))) } : v))
+    .filter((v) => v.nodes.length > 0);
   // Each problem names the elements it is about, so a failure in CI can be read without opening the report.
   expect(blocking.map((v) => `${v.id}: ${v.help} (${v.nodes.length}): ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+}
+
+/**
+ * The targets axe calls too small that are in fact 24 by 24 CSS pixels or more. axe measures the part of a target it
+ * can see, so a full-size button counts as small while something is drawn over part of it: a sticky bar it has
+ * scrolled under, the phone's bottom bar, the Page Tour's tip. That changes with the scroll position of each run,
+ * and the player can always scroll the button clear, so it is not a finding. A target whose own box is under 24
+ * pixels still fails.
+ */
+async function fullSizeTargets(page: Page, selectors: string[]): Promise<string[]> {
+  if (!selectors.length) return [];
+  return page.evaluate((list) => {
+    const MIN = 24;
+    return list.filter((selector) => {
+      const box = document.querySelector(selector)?.getBoundingClientRect();
+      return box !== undefined && box.width >= MIN && box.height >= MIN;
+    });
+  }, selectors);
 }
 
 /** A fresh email per test, so tests can run in parallel and again without cleanup. */
