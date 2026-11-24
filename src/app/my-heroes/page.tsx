@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getHeroes } from "@/lib/heroes";
-import { liveCards, poolCardsEnabled, type PoolCard } from "@/lib/pool-cards";
+import { heroListsKey, liveCards, poolCardsEnabled, type PoolCard } from "@/lib/pool-cards";
 import { createClient } from "@/lib/supabase/server";
 import { PoolCardsSwitch } from "./pool-cards-switch";
 import { PoolProvider, PoolStage } from "./pool-stage";
@@ -153,7 +153,7 @@ export default async function MyHeroesPage() {
           )}
           <PositionHeroes
             // A fresh list after the switch changes or a fill finishes, since the lists are copied into state.
-            key={`${suggestions.map((s) => s.id).join(",")}|${fillRow.hero_fill_state === "done" ? fillRow.hero_fill_at : ""}`}
+            key={heroListsKey(Boolean(profile?.pool_suggestions_off), fillRow.hero_fill_state === "done" ? fillRow.hero_fill_at : null)}
             suggestions={suggestions}
             options={
               showCards && (
