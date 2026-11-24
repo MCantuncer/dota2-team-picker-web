@@ -51,7 +51,7 @@ import { positionActions, resolveAllyPositions } from "@/lib/ally-positions";
 import { AfterGame } from "./after-game";
 import { Announcer, picksSentence } from "./announcer";
 import { EmptyPoolNotice } from "./empty-pool-notice";
-import { NewPatchNotice } from "./new-patch-notice";
+import { NewPatchNotice, PatchChip } from "./new-patch-notice";
 import { SuperTeamPanel } from "./super-team";
 import { TeamPlanLane } from "./team-plan";
 import { PerPlayerLane } from "./per-player-view";
@@ -283,6 +283,8 @@ export function DraftBoard({
 
   // The data only changes when the page loads it, so the day is the day of the load.
   const newPatch = useMemo(() => (engine ? patchNotice(engine.data, new Date()) : null), [engine]);
+  // The patch notice is a chip beside the title; a press opens the full notice under the header.
+  const [showPatch, setShowPatch] = useState(false);
 
   const search = useMemo(() => {
     if (!engine) return null;
@@ -875,6 +877,29 @@ export function DraftBoard({
   const draftDone = isFullBoard(draft) ? (
     <DraftDone ours={doneOurs} theirs={doneTheirs} isDire={mySide === null ? null : mySide === "dire"} edge={draftEdge(engine, allyIds, enemies, bracket)} game={gameControls} />
   ) : null;
+  // Who Has the Better Chance: the draft now, and with the Team Plan's five when there is a plan.
+  const oddsOf = (ours: number[]): DraftOdds => ({
+    edge: draftEdge(engine, ours, enemies, bracket),
+    parts: edgeParts(engine, ours, enemies, bracket),
+    chance: teamWinChance(engine, ours, enemies, bracket),
+  });
+  const oddsNow = oddsOf(allyIds);
+  // What teams with drafts like this won, once all 10 heroes are in and the side is known.
+  const winRange = draftWinRange(engine, oddsNow.edge, allyIds.length + enemies.length, mySide);
+  // While the player's own picks are on screen it is their Draft Edge view, one of the three under the picks; on
+  // every other screen of the board it stands on its own under the plan.
+  const edgeCard =
+    allyIds.length + enemies.length > 0 ? (
+      <BetterChance
+        now={oddsNow}
+        plan={teamPlan ? oddsOf(teamPlan.slots.map((slot) => slot.heroId)) : null}
+        picked={allyIds.length + enemies.length}
+        side={mySide ?? "radiant"}
+        range={winRange}
+        rangeLater={engine.data.winRange !== undefined}
+      />
+    ) : null;
+  const stripHoldsEdge = isPlanner && !teamPlan && !playerColumns && !draftDone && !mine;
   const myPart =
     draftDone ? (
       <>
@@ -930,6 +955,7 @@ export function DraftBoard({
           allies: allyIds.map(hero).map((h) => h.name),
           bans: bans.length,
         })}
+        edge={edgeCard}
         position={myPosition}
         hero={planHero}
         heroes={engine.heroes}
@@ -953,15 +979,6 @@ export function DraftBoard({
       />
     );
 
-  // Who Has the Better Chance: the draft now, and with the Team Plan's five when there is a plan.
-  const oddsOf = (ours: number[]): DraftOdds => ({
-    edge: draftEdge(engine, ours, enemies, bracket),
-    parts: edgeParts(engine, ours, enemies, bracket),
-    chance: teamWinChance(engine, ours, enemies, bracket),
-  });
-  const oddsNow = oddsOf(allyIds);
-  // What teams with drafts like this won, once all 10 heroes are in and the side is known.
-  const winRange = draftWinRange(engine, oddsNow.edge, allyIds.length + enemies.length, mySide);
   const patchName = engine.data.patch?.release?.name ?? engine.data.patch?.name ?? null;
 
   // A phone that follows a PC (the PC reads Dota, or put heroes on this board) shows the picks before the board: the
@@ -1027,6 +1044,7 @@ export function DraftBoard({
             <div className="flex items-center gap-3 lg:col-start-1 lg:row-start-1">
               <h1 className="text-xl leading-8 font-semibold tracking-tight text-fg">Draft</h1>
               {party && <span className="chip chip-accent micro">Party</span>}
+              {newPatch && <PatchChip notice={newPatch} isOpen={showPatch} onToggle={() => setShowPatch(!showPatch)} />}
             </div>
             <div className="flex flex-wrap items-center gap-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:justify-end lg:self-start">
               {gamePlan && (
@@ -1133,7 +1151,7 @@ export function DraftBoard({
             )}
           </div>
           {screen.status}
-          {newPatch && <NewPatchNotice notice={newPatch} />}
+          {newPatch && showPatch && <NewPatchNotice notice={newPatch} />}
         </div>
       )}
       {isGameOn && screen.status}
@@ -1352,16 +1370,7 @@ export function DraftBoard({
         />
       )}
 
-      {!isGameOn && (
-        <BetterChance
-          now={oddsNow}
-          plan={teamPlan ? oddsOf(teamPlan.slots.map((slot) => slot.heroId)) : null}
-          picked={allyIds.length + enemies.length}
-          side={mySide ?? "radiant"}
-          range={winRange}
-          rangeLater={engine.data.winRange !== undefined}
-        />
-      )}
+      {!isGameOn && !stripHoldsEdge && edgeCard}
 
       {gamePlan && resolved.some((a) => a.isGuess) && (
         <p className="notice notice-warn text-sm">
