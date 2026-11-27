@@ -48,6 +48,15 @@ export const test = base.extend({
   },
 });
 
+/**
+ * On a phone a picked hero is a portrait in its team's row, and its line (name, position, Remove) opens on a tap.
+ * Opens it; does nothing on a wide screen, where the line is always shown.
+ */
+export async function openSlot(page: Page, hero: string) {
+  const portrait = page.getByRole("region", { name: "Picks and Bans" }).getByRole("button", { name: new RegExp(`^${hero}(,|$)`), expanded: false });
+  if (await portrait.isVisible()) await portrait.click();
+}
+
 /** Fails on accessibility problems axe rates serious or critical (WCAG 2.2 AA rules). */
 export async function expectAccessible(page: Page) {
   // Typing scrolls the page by a different amount each run, which can leave a button half under the

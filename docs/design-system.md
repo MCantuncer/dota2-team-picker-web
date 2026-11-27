@@ -608,6 +608,13 @@ The Game Story tab's Lanes block (`components/lane-board.tsx`):
   side switch or hint, then the box, which is also the Tab order); on a phone the box takes its own row. **Bans** are one line under the two teams
   (`BanLine`, `BanFace`): title and count, the box, then every ban as a 26px greyed `HeroFace` with the `ban` slash.
   A game has 15 or more bans, so they never get full slots: the line wraps instead of pushing the picks down.
+- **The rails on a phone are Five Across** (Can 2026-11-29): each team is one row of five portraits, like Dota's own
+  draft bar, so the board keeps one height all draft and the picks start about 1.3 screens down. A portrait is the
+  16:9 art cropped to 5:4 in the Lane Cut, never stretched, with the position as a number on it (solid when set,
+  dashed when guessed) and the team's bar under it. An open seat is a dashed frame in the same row. A tap on a
+  portrait rings it and opens that hero's line under the row: the full name, Remove, and the five position digits
+  36px tall. One line is open at a time on the whole board. A closed line stays readable for screen readers and
+  opens when the keyboard lands in it. From 640px nothing changes.
 - **Draft order on a phone that follows a PC**: while the PC reads Dota, or after another device put a hero on the
   board, the phone shows the header, the Live from Your PC note, then My Picks, then the board (CSS `order`, the
   markup keeps its order). The PC fills the board, so the phone leads with the answer. A phone the heroes are typed

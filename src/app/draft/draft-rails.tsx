@@ -1,13 +1,16 @@
 import Image from "next/image";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { CutOutline, HeroFace, LaneMark, laneCutStyle } from "@/components/hero-frame";
 import { Icon } from "@/components/icon";
 import { TEAM_SIZE } from "@/lib/draft";
 import type { Side } from "@/lib/draft-reader/geometry";
+import type { Position } from "@/lib/engine/types";
+import { POSITION_NAMES } from "@/lib/party";
 
 /** A rail slot's portrait is 16:9; its Lane Cut is sized as for a 54px tall frame, the slot's height on a wide screen. */
 const SLOT_CUT = laneCutStyle(54);
-const SLOT_GRID = "grid grid-cols-1 gap-2.5 sm:grid-cols-5 sm:gap-x-2.5 sm:gap-y-4";
+/** Five across at every width, like Dota's top bar. On a phone the open hero's line is the row under them. */
+const SLOT_GRID = "grid grid-cols-5 gap-x-1.5 gap-y-2.5 sm:gap-x-2.5 sm:gap-y-4";
 const SIDE_TEXT = { radiant: "text-radiant", dire: "text-dire" } as const;
 const SIDE_BAR = { radiant: "bg-radiant", dire: "bg-dire" } as const;
 
@@ -45,7 +48,7 @@ export function Rail({
   // One row, in reading and Tab order: the mark and title, the side switch or hint, then the search box, which takes
   // the rest of the row. On a phone the box takes its own row. With no box, the switch or hint goes to the far end.
   const head = (
-    <div className="flex min-h-9 min-w-0 flex-wrap items-center gap-x-4 gap-y-3">
+    <div className="flex min-h-9 min-w-0 flex-wrap items-center gap-x-4 gap-y-3 max-sm:gap-y-2">
       <div className="flex items-center gap-2.5">
         <LaneMark className={side ? SIDE_TEXT[side] : "text-muted"} />
         <h2 id={headingId} className="text-base font-semibold whitespace-nowrap text-fg">
@@ -68,10 +71,9 @@ export function Rail({
     <section
       aria-label={headingId ? undefined : title}
       aria-labelledby={headingId}
-      className={`grid min-w-0 content-start gap-4 p-5 ${className}`}
+      className={`grid min-w-0 content-start gap-4 p-5 max-sm:gap-2.5 max-sm:px-4 max-sm:py-3.5 ${className}`}
     >
       {head}
-      {/* A row per hero on a phone, so every name fits whole and five never break into 3 + 2; five across from sm up. */}
       <ul className={SLOT_GRID}>{children}</ul>
     </section>
   );
@@ -80,7 +82,7 @@ export function Rail({
 /** A hero's 16:9 portrait in a rail's Lane Cut frame, or a slate tile with the name when the art is missing. */
 function SlotArt({ name, portrait }: { name: string; portrait?: string }) {
   return (
-    <span className="lane-cut aspect-video w-full" style={SLOT_CUT}>
+    <span className="lane-cut aspect-[5/4] w-full sm:aspect-video" style={SLOT_CUT}>
       {portrait ? (
         <Image src={portrait} alt="" width={128} height={72} className="size-full object-cover" />
       ) : (
@@ -94,40 +96,78 @@ interface RailSlotProps {
   name: string;
   portrait?: string;
   side: Side;
+  /** The hero's position, set or guessed: the number on its portrait on a phone. */
+  position?: Position;
+  isGuess?: boolean;
   /** Who entered the hero, in a party draft. */
   by?: string;
   /** Left out when the player can't change the draft. */
   onRemove?: () => void;
+  /** On a phone: this hero's line (name, position, Remove) is open under the row. One is open at a time. */
+  isOpen?: boolean;
+  onToggle?: (open: boolean) => void;
   /** The hero's position picker, under the name. */
   children?: ReactNode;
 }
 
-/** One picked hero on a team rail: the portrait, a bar in the team's colour, the full name and its position. */
-export function RailSlot({ name, portrait, side, by, onRemove, children }: RailSlotProps) {
+/**
+ * One picked hero on a team rail: the portrait, a bar in the team's colour, the full name and its position. On a
+ * phone the five portraits share one row with the position as a number on each, and a tap opens the hero's line
+ * under the row. A closed line is still read out and reached by keyboard, and opens when the keyboard lands in it.
+ */
+export function RailSlot({ name, portrait, side, position, isGuess = false, by, onRemove, isOpen = false, onToggle, children }: RailSlotProps) {
+  const lineId = useId();
+  const role = position ? `, ${POSITION_NAMES[position]}${isGuess ? ", guessed" : ""}` : "";
   return (
-    <li
-      className="group grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] content-start items-center gap-x-3 gap-y-1.5 sm:flex sm:flex-col sm:items-stretch sm:gap-2"
-      title={name}
-    >
-      <span className="relative row-span-3 block self-start">
+    <li className="group min-w-0 max-sm:contents sm:flex sm:flex-col sm:items-stretch sm:gap-2" title={name}>
+      <span className="relative block min-w-0 self-start max-sm:w-full">
         <SlotArt name={name} portrait={portrait} />
         {onRemove && (
           <button
             onClick={onRemove}
             aria-label={`Remove ${name}`}
-            className="absolute top-1 right-1 z-4 flex size-5 items-center justify-center rounded-md bg-bg/80 text-muted opacity-0 group-hover:opacity-100 hover:text-fg focus-visible:opacity-100 pointer-coarse:opacity-100 [&_svg]:size-3"
+            className="absolute top-1 right-1 z-4 flex size-5 items-center justify-center rounded-md bg-bg/80 text-muted opacity-0 group-hover:opacity-100 hover:text-fg focus-visible:opacity-100 max-sm:hidden pointer-coarse:opacity-100 [&_svg]:size-3"
           >
             <Icon name="x" />
           </button>
         )}
+        {position && (
+          <span
+            aria-hidden
+            className={`num absolute bottom-2.5 left-1 z-2 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-md text-xs leading-none font-semibold sm:hidden ${isGuess ? "border border-dashed border-line-control bg-bg/80 text-fg" : "bg-fg text-bg"}`}
+          >
+            {position}
+          </span>
+        )}
+        <span aria-hidden className={`mt-1 block h-0.5 rounded-xs sm:hidden ${SIDE_BAR[side]}`} />
+        <button
+          type="button"
+          aria-label={`${name}${role}`}
+          aria-expanded={isOpen}
+          aria-controls={lineId}
+          onClick={() => onToggle?.(!isOpen)}
+          className={`absolute inset-x-0 top-0 bottom-1.5 z-3 rounded-md sm:hidden ${isOpen ? "outline-2 outline-offset-2 outline-fg" : ""}`}
+        />
       </span>
       <span aria-hidden className={`h-0.5 rounded-xs max-sm:hidden ${SIDE_BAR[side]}`} />
-      <span className="micro flex items-center gap-2 font-semibold text-fg sm:grow sm:items-start">
-        <span aria-hidden className={`h-3.5 w-0.5 rounded-xs sm:hidden ${SIDE_BAR[side]}`} />
-        {name}
+      <span
+        id={lineId}
+        onFocus={() => !isOpen && onToggle?.(true)}
+        className={`sm:contents ${isOpen ? "max-sm:col-span-full max-sm:row-start-2 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-2 max-sm:rounded-lg max-sm:bg-raised max-sm:p-2.5 max-sm:ring-1 max-sm:ring-line max-sm:ring-inset" : "max-sm:sr-only"}`}
+      >
+        <span className="micro flex items-center gap-2 font-semibold text-fg max-sm:text-sm sm:grow sm:items-start">
+          <span aria-hidden className={`h-3.5 w-0.5 rounded-xs sm:hidden ${SIDE_BAR[side]}`} />
+          {name}
+        </span>
+        <span className="max-sm:col-span-full max-sm:row-start-2 max-sm:[&_.lane-digit]:h-9 max-sm:[&_.lane-digit]:text-sm sm:contents">{children}</span>
+        {by && <span className="micro text-muted max-sm:col-span-full">Entered by {by}</span>}
+        {onRemove && (
+          <button type="button" onClick={onRemove} aria-label={`Remove ${name}`} className="btn btn-secondary btn-sm max-sm:col-start-2 max-sm:row-start-1 sm:hidden">
+            <Icon name="x" />
+            Remove
+          </button>
+        )}
       </span>
-      {children}
-      {by && <span className="micro text-muted">Entered by {by}</span>}
     </li>
   );
 }
@@ -136,8 +176,8 @@ export function RailSlot({ name, portrait, side, by, onRemove, children }: RailS
 export function EmptySlots({ filled }: { filled: number }) {
   return Array.from({ length: Math.max(0, TEAM_SIZE - filled) }, (_, i) => (
     <li key={`empty-${i}`} aria-hidden className="flex min-w-0 flex-col">
-      {/* On a phone an open seat is a short dashed row, so five rows don't push the picks down. */}
-      <span className="h-10 rounded-lg border border-dashed border-line-control sm:hidden" />
+      {/* On a phone an open seat is a dashed frame in the same row, so the board keeps one height all draft. */}
+      <span className="aspect-[5/4] rounded-md border border-dashed border-line-control sm:hidden" />
       <span className="relative block aspect-video w-full max-sm:hidden">
         <CutOutline width={96} height={54} />
       </span>
@@ -166,7 +206,7 @@ export function BanLine({
     <section
       aria-labelledby={headingId}
       data-tour="draft-bans"
-      className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3 border-t border-line px-5 py-3 lg:col-span-2"
+      className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3 border-t border-line px-5 py-3 max-sm:gap-y-2.5 max-sm:px-4 lg:col-span-2"
     >
       <div className="flex items-center gap-2.5">
         <LaneMark className="text-muted" />

@@ -26,9 +26,51 @@ describe("Rail", () => {
     expect(within(rail).getByRole("radio", { name: "Pos 2, Mid, guessed. Click to confirm" })).toHaveAttribute(
       "data-guess",
     );
-    await userEvent.click(within(rail).getByRole("button", { name: "Remove Legion Commander" }));
-    expect(onRemove).toHaveBeenCalled();
+    // Two ways to the same Remove: the corner button from 640px, the button on the hero's line on a phone.
+    const removes = within(rail).getAllByRole("button", { name: "Remove Legion Commander" });
+    expect(removes).toHaveLength(2);
+    for (const button of removes) await userEvent.click(button);
+    expect(onRemove).toHaveBeenCalledTimes(2);
     expect(within(rail).queryByRole("button", { name: "Remove Shadow Fiend" })).not.toBeInTheDocument();
+  });
+
+  it("on a phone names each portrait with its position, and a tap opens that hero's line", async () => {
+    const onToggle = vi.fn();
+    const slot = (isOpen: boolean) => (
+      <ul>
+        <RailSlot name="Lion" portrait="/lion.png" side="radiant" position={4} isGuess isOpen={isOpen} onToggle={onToggle} onRemove={vi.fn()}>
+          <PositionPicker heroName="Lion" position={4} isGuess onChange={vi.fn()} />
+        </RailSlot>
+      </ul>
+    );
+    const { rerender } = render(slot(false));
+    const portrait = screen.getByRole("button", { name: "Lion, Soft Support, guessed" });
+    expect(portrait).toHaveAttribute("aria-expanded", "false");
+    const line = document.getElementById(portrait.getAttribute("aria-controls")!)!;
+    // Closed, the line is kept for screen readers and the keyboard, off the screen.
+    expect(line).toHaveClass("max-sm:sr-only");
+    expect(within(line).getByText("Lion")).toBeInTheDocument();
+    await userEvent.click(portrait);
+    expect(onToggle).toHaveBeenLastCalledWith(true);
+
+    rerender(slot(true));
+    expect(portrait).toHaveAttribute("aria-expanded", "true");
+    expect(line).not.toHaveClass("max-sm:sr-only");
+    await userEvent.click(portrait);
+    expect(onToggle).toHaveBeenLastCalledWith(false);
+  });
+
+  it("opens a closed line when the keyboard lands in it, so the focused control is on screen", async () => {
+    const onToggle = vi.fn();
+    render(
+      <ul>
+        <RailSlot name="Lion" side="radiant" position={5} onToggle={onToggle}>
+          <PositionPicker heroName="Lion" position={5} isGuess={false} onChange={vi.fn()} />
+        </RailSlot>
+      </ul>,
+    );
+    screen.getByRole("radio", { name: "Pos 5, Hard Support, chosen" }).focus();
+    expect(onToggle).toHaveBeenCalledWith(true);
   });
 
   it("draws no open slot once a team is full", () => {
