@@ -59,7 +59,7 @@ export function Fold({
   fact: ReactNode;
   /** What the panel is, in a few words, shown while it is open. */
   note?: string;
-  level?: 3 | 4;
+  level?: 2 | 3 | 4;
   tone?: keyof typeof TONES;
   children: ReactNode;
 }) {
