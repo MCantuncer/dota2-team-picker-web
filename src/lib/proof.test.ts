@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { sampleProof } from "../../test/fixtures/proof";
-import { isProof, ladderRows, percent, proofVerdict, rankRoleTitle, rivalsTitle, runningTitle, shortDay, signedPoints } from "./proof";
+import {
+  examplesFinding,
+  isProof,
+  ladderFinding,
+  ladderRows,
+  percent,
+  proofVerdict,
+  rankRoleFinding,
+  rankRoleTitle,
+  rivalsFinding,
+  rivalsTitle,
+  runningFinding,
+  runningTitle,
+  shortDay,
+  signedPoints,
+} from "./proof";
 
 describe("isProof", () => {
   it("takes the published shape", () => {
@@ -61,6 +76,13 @@ describe("rivalsTitle", () => {
     expect(rivalsTitle(rivals(null, 0.04, 0.01))).toBeNull();
     expect(rivalsTitle(rivals(0.05, null, null))).toBeNull();
   });
+
+  it("says the same gap as a tile's figure, signed", () => {
+    expect(rivalsFinding(rivals(0.0512, 0.0488, 0.011))).toEqual({ number: "+0.2", unit: "Points Ahead of the Best Simple Rule" });
+    expect(rivalsFinding(rivals(0.04, 0.011, 0.052))).toEqual({ number: "−1.2", unit: "Points Behind the Best Simple Rule" });
+    expect(rivalsFinding(rivals(0.0504, 0.0496, 0.01))).toEqual({ number: "0.0", unit: "Level with the Best Simple Rule" });
+    expect(rivalsFinding(rivals(null, 0.04, 0.01))).toBeNull();
+  });
 });
 
 describe("runningTitle", () => {
@@ -76,6 +98,12 @@ describe("runningTitle", () => {
   it("gives no finding for a single day", () => {
     expect(runningTitle(days(0.05))).toBeNull();
   });
+
+  it("counts the same days as a tile's figure", () => {
+    expect(runningFinding(days(0.08, 0.05, 0.051))).toEqual({ number: "3 of 3", unit: "Days with a Gain" });
+    expect(runningFinding(days(0.02, -0.01, 0.0004, 0.03))).toEqual({ number: "2 of 4", unit: "Days with a Gain" });
+    expect(runningFinding(days(0.05))).toBeNull();
+  });
 });
 
 describe("rankRoleTitle", () => {
@@ -90,6 +118,13 @@ describe("rankRoleTitle", () => {
   it("leaves out groups with too few picks, and needs two of each", () => {
     expect(rankRoleTitle(lifts(0.09, null, 0.04, 0.09), lifts(0.06, -0.07, null, 0.05, 0.04))).toBe("A Gain in Every Rank and in Three of Four Roles");
     expect(rankRoleTitle(lifts(0.09, null, null, null), lifts(0.06, 0.07))).toBeNull();
+  });
+
+  it("leads a tile with the roles and names the ranks beside them", () => {
+    expect(rankRoleFinding(lifts(0.091, 0.031, 0.048, 0.096), lifts(0.06, 0.07, -0.004, 0.05, 0.04))).toEqual({ number: "4 of 5", unit: "Roles with a Gain, and Every Rank" });
+    expect(rankRoleFinding(lifts(0.09, -0.03, 0.04, 0.09), lifts(0.06, 0.07, 0.01, 0.05, 0.04))).toEqual({ number: "5 of 5", unit: "Roles with a Gain, and 3 of 4 Ranks" });
+    expect(rankRoleFinding(lifts(-0.01, -0.03), lifts(-0.06, 0.07, null))).toEqual({ number: "1 of 2", unit: "Roles with a Gain, and No Rank" });
+    expect(rankRoleFinding(lifts(0.09, null, null, null), lifts(0.06, 0.07))).toBeNull();
   });
 });
 
@@ -121,5 +156,31 @@ describe("ladderRows", () => {
     expect(rows[1]!.low).toBeCloseTo(0.59, 6);
     expect(rows[1]!.high).toBeCloseTo(0.63, 6);
     expect(rows[1]!.won).toBeCloseTo(0.63, 6);
+  });
+});
+
+describe("ladderFinding", () => {
+  it("counts the rows whose side won inside the range we showed, ends included", () => {
+    const rows = [
+      { low: 0.5, high: 0.52, won: 0.505 },
+      { low: 0.59, high: 0.63, won: 0.63 },
+      { low: 0.55, high: 0.58, won: 0.6 },
+    ];
+    expect(ladderFinding(rows)).toEqual({ number: "2 of 3", unit: "Ranges Held on Newer Games" });
+  });
+
+  it("gives no finding without rows", () => {
+    expect(ladderFinding([])).toBeNull();
+  });
+});
+
+describe("examplesFinding", () => {
+  it("counts the games won out of the games shown", () => {
+    expect(examplesFinding([{ won: true }, { won: false }, { won: true }])).toEqual({ number: "2 of 3", unit: "Won with Our First Choice" });
+    expect(examplesFinding([{ won: false }])).toEqual({ number: "0 of 1", unit: "Won with Our First Choice" });
+  });
+
+  it("gives no finding without games", () => {
+    expect(examplesFinding([])).toBeNull();
   });
 });
