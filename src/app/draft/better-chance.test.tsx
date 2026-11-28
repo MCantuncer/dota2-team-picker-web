@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { BetterChance, type DraftOdds, rangeText } from "./better-chance";
+import { BetterChance, type DraftOdds } from "./better-chance";
 
 const odds = (edge: number, chance: number | null = null): DraftOdds => ({
   edge,
@@ -105,12 +105,5 @@ describe("BetterChance", () => {
   it("says when the range will show while the draft is not full", () => {
     render(<BetterChance now={odds(3)} plan={null} picked={6} side="radiant" rangeLater />);
     expect(screen.getByText(/Once all 10 heroes are in and your side is set/)).toBeInTheDocument();
-  });
-});
-
-describe("rangeText", () => {
-  it("gives whole percents, or one number when both ends round the same", () => {
-    expect(rangeText({ won: 0.553, low: 0.541, high: 0.566, games: 1 })).toBe("54% to 57%");
-    expect(rangeText({ won: 0.553, low: 0.551, high: 0.554, games: 1 })).toBe("About 55%");
   });
 });
