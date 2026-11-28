@@ -3,6 +3,7 @@ import type { EnemyNote, ThreatRow } from "@/lib/engine/enemy-list";
 import type { PlayerPlan } from "@/lib/engine/game-plan";
 import type { BuildItem, Threat } from "@/lib/engine/item-build";
 import { sentence } from "./build-path";
+import { Fold } from "./fold";
 import { HeroArt, HeroFace, HeroStage, type HeroArtPlacement } from "./hero-frame";
 import { ItemBand, ItemButton } from "./item-card";
 
@@ -76,21 +77,39 @@ interface Art {
 /**
  * Who Hurts You (Can's go on the Your Game mockup, 2026-11-12): one tile per threat row, so an answer is said once.
  * Each tile is the first enemy's render with the others' faces, the spell that hurts this player most, the
- * heroes and the threat kind, then the answer: the item in their path that stops it, or what to do instead.
+ * heroes and the threat kind, then the answer: the item in their path that stops it, or what to do instead. It is a
+ * Fold: closed, its line shows the enemies' faces and the worst of them by name.
  */
 export function WhoHurtsYou({ player, heroName, icons }: Art & { player: PlayerPlan }) {
   if (!player.threatRows.length) return null;
   const build = player.build;
   const path = build ? [...build.core, ...build.situational, ...build.lane, ...build.start] : [];
   const note = (heroId: number) => player.enemies.find((e) => e.heroId === heroId);
+  const [worst] = player.threatRows;
+  const lane = worst?.enemies.find((e) => e.inLane);
+  const more = player.threatRows.length - 1;
   return (
-    <section aria-labelledby="who-hurts-you" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-        <h3 id="who-hurts-you" className="text-lg font-semibold tracking-[-0.02em] text-fg">
-          Who Hurts You
-        </h3>
-        <span className="text-sm text-muted">{"Each enemy's worst spell for you, and your answer"}</span>
-      </div>
+    <Fold
+      name="who-hurts-you"
+      title="Who Hurts You"
+      note="Each enemy's worst spell for you, and your answer"
+      fact={
+        <>
+          <span className="flex items-center gap-1.5">
+            {player.threatRows.flatMap((row) =>
+              row.enemies.map((e) => (icons[e.heroId] ? <HeroFace key={e.heroId} portrait={icons[e.heroId]!} name={heroName(e.heroId)} size={26} isEnemy isDecorative /> : null)),
+            )}
+          </span>
+          {worst && (
+            <span>
+              <span className="text-fg">{rowTitle(worst, note)}</span>
+              {lane && (lane.laneSure ? " in your lane" : " in your lane, guessed")}
+              {more > 0 && `, and ${more} more`}
+            </span>
+          )}
+        </>
+      }
+    >
       <ul className={`grid gap-4 ${GRID[Math.min(player.threatRows.length, 5)]}`}>
         {player.threatRows.map((row) => (
           <Tile
@@ -104,8 +123,14 @@ export function WhoHurtsYou({ player, heroName, icons }: Art & { player: PlayerP
           />
         ))}
       </ul>
-    </section>
+    </Fold>
   );
+}
+
+/** What a row is called: its enemies' worst spells, or without a spell what the first enemy does. */
+function rowTitle(row: ThreatRow, note: (id: number) => EnemyNote | undefined): string {
+  const spells = row.enemies.flatMap((e) => note(e.heroId)?.spell?.name ?? []);
+  return spells.length ? spells.join(", ") : (row.enemies[0]?.threat ?? "");
 }
 
 function Tile({ row, note, answer, heroName, icons, cards }: Art & { row: ThreatRow; note: (id: number) => EnemyNote | undefined; answer?: BuildItem; cards: CardClasses }) {
@@ -117,7 +142,7 @@ function Tile({ row, note, answer, heroName, icons, cards }: Art & { row: Threat
   });
   const lane = row.enemies.find((e) => e.inLane);
   const kinds = [...new Set(row.enemies.flatMap((e) => (e.kind ? [KIND_TITLES[e.kind]] : [])))];
-  const title = spells.length ? spells.map((s) => s.name).join(", ") : first.threat;
+  const title = rowTitle(row, note);
   // The spell lines say what each spell does; without a spell, the threat line says what the hero does.
   const lines = spells.length ? spells.map((s) => (spells.length > 1 ? `${s.name}: ${sentence(s.line)}` : sentence(s.line))) : others.length ? row.enemies.map((e) => `${heroName(e.heroId)}: ${sentence(e.threat)}`) : [];
   // As a card each tile is four rows of the list's grid (art, title, lines, answer), so the answers of tiles

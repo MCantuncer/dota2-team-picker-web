@@ -4,6 +4,7 @@ import Image from "next/image";
 import type { NeutralOption, NeutralPlanTier, NeutralSource } from "@/lib/engine/neutral-plan";
 import type { Position } from "@/lib/engine/types";
 import { POSITION_NAMES } from "@/lib/draft";
+import { Fold } from "./fold";
 import { ItemBand, ItemButton, itemSrc } from "./item-card";
 import { TIER_COLOR } from "./neutral-kind";
 
@@ -19,22 +20,41 @@ export function sourceLabel(source: NeutralSource, picks: number, hero: string, 
  * The Item Build's Neutral Items (Can 2026-11-25: "add correct possible neutral items"): one card per tier of the
  * patch, with the minute the tier is usually crafted, the artifacts this hero and role chose most when offered, and
  * the enchantments the game offers this hero at that tier. Each item opens its tooltip. A tier without enough games
- * shows every artifact it can offer, unranked.
+ * shows every artifact it can offer, unranked. It is a Fold: closed, its line shows each tier's top pick and minute.
  */
 export function NeutralItems({ tiers, hero, position }: { tiers: NeutralPlanTier[]; hero: string; position: Position }) {
   if (!tiers.length) return null;
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-        <h3 className="text-lg font-semibold tracking-[-0.02em] text-fg">Neutral Items</h3>
-        <span className="text-sm text-muted">Most chosen first, when the craft offers it</span>
-      </div>
+    <Fold name="neutral-items" title="Neutral Items" fact={<TopPicks tiers={tiers} />} note="Most chosen first, when the craft offers it">
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {tiers.map((t) => (
           <TierCard key={t.tier} tier={t} hero={hero} position={position} />
         ))}
       </ul>
-    </div>
+    </Fold>
+  );
+}
+
+/** The fold's line: each ranked tier's most chosen artifact, with the minute the tier is usually crafted. */
+function TopPicks({ tiers }: { tiers: NeutralPlanTier[] }) {
+  const top = tiers.flatMap((t) => (t.from && t.artifacts[0] ? [{ tier: t.tier, minute: t.usual?.minute ?? t.unlock, item: t.artifacts[0] }] : []));
+  if (!top.length) return <>Every artifact each tier can offer</>;
+  // On a phone four fit one line without the unit, so no tier is left alone on a second line.
+  return (
+    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 sm:gap-x-4">
+      {top.map((t, i) => (
+        <span key={t.tier} className={`flex items-center gap-1.5 whitespace-nowrap sm:gap-2 ${i > 3 ? "max-sm:hidden" : ""}`}>
+          <Image src={itemSrc(t.item.img)} alt="" width={52} height={38} className="h-6 w-auto rounded-md shadow-[inset_0_0_0_1px_var(--line-strong)]" />
+          <span className="sr-only">
+            Tier {t.tier}: {t.item.name},
+          </span>
+          <span>
+            <span className="num text-fg">{t.minute}</span>
+            <span className="max-sm:sr-only"> min</span>
+          </span>
+        </span>
+      ))}
+    </span>
   );
 }
 

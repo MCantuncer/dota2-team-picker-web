@@ -89,10 +89,15 @@ describe("FirstTenMinutes", () => {
     draw(13, 2);
     expect(screen.getByRole("heading", { name: "How to Play the Lane" })).toBeInTheDocument();
     expect(screen.getByText("Stay Out of Range")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "By 10 Minutes" })).toBeInTheDocument();
+    // By 10 Minutes is a fold: closed, its line says the target and how the other lanes go.
+    const fold = within(screen.getByRole("heading", { name: /^By 10 Minutes/ })).getByRole("button");
+    expect(fold).toHaveAttribute("aria-expanded", "false");
+    expect(fold).toHaveTextContent("By 10 Minutes Last Hit Target 49Safe LaneWon");
+    expect(screen.queryByRole("img", { name: /Against This Enemy/ })).not.toBeInTheDocument();
+    fireEvent.click(fold);
+    expect(fold).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("img", { name: "Against This Enemy 49, Your Usual 52, Enemy Gets 55" })).toBeInTheDocument();
-    expect(screen.getByText("Safe Lane")).toBeInTheDocument();
-    expect(screen.getByText("Won")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Other Lanes" })).toBeInTheDocument();
   });
 
   it("puts the enemy laner's items on a card with the same rows as ours, the first core item with its minute", () => {
