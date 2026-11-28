@@ -188,7 +188,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       title: "Add a Hero",
       tip: (verb) => (
         <>
-          Type a name and press <Kbd>Enter</Kbd>, or {verb.toLowerCase()} any portrait below.
+          {verb} it to see every hero. Type a name and press <Kbd>Enter</Kbd>, or {verb.toLowerCase()} any portrait.
         </>
       ),
     },

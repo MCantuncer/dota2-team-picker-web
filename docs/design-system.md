@@ -486,6 +486,29 @@ asked for "click here to do this" tips with a Next button, not walls of guide te
   across the row. No per-hero zoom or offsets.
 - **Render or portrait.** Frames over 64px hold the render in a `HeroStage`; 64px and under use `HeroFace`.
 
+## Hero Grid Sheet
+
+My Heroes lists only the pool. Every hero lives in the Hero Grid Sheet (`app/my-heroes/hero-grid-sheet.tsx`), so the
+page stays about a screen and a half instead of carrying the grid of every hero (Views and Folds, Can 2026-11-29).
+
+- **Opened by Add Heroes.** A primary button with the plus icon at the right edge of the role's heading row, after
+  Fill from My Games. On a phone the two buttons take the full width, one under the other.
+- **A modal `<dialog>`.** Title "Add Carry Heroes" with the pool count in the accent beside it, a close button, the
+  search box, the grid, and a primary Done at the bottom right. Esc, Done, the close button or a click outside closes
+  it and focus goes back to Add Heroes. It is in the page only while open.
+- **On a PC** the four attributes stand side by side, four portraits a row, like the game's own hero grid, so the
+  whole grid shows without scrolling at 1280x720. Between 640 and 1024 wide they stand two by two and the grid scrolls
+  inside the sheet. The sheet opens near the top of the window (6dvh), not centred, so a search shortens it from the
+  bottom and the search box stays put.
+- **On a phone** the sheet fills the screen. A Lane Cut switch (Str, Agi, Int, Uni, each with its pool count) shows
+  one attribute at a time, four portraits a row, and Done takes the full width.
+- **Search.** Typing lists the matches from all four attributes as one row, the best match first, and Enter adds it.
+  The line beside the box says what Enter will do ("Enter adds Luna"), or that the hero is in the pool already. The
+  first Esc clears the search, the next closes the sheet. A mouse and keyboard start in the search box; a touch screen
+  starts on Done so its keyboard does not cover the grid.
+- **Tiles.** A click adds or removes the hero and saves at once. A hero in the pool takes the accent edge and its
+  number in the list; the rest sit at 55% until hovered or focused.
+
 ## Build Path
 
 The Item Build tab's Build Path (`components/build-path.tsx`):
