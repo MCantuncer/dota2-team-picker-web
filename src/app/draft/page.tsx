@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { GamesWins, Position, RankBracket } from "@/lib/engine/types";
+import { NightRail } from "@/components/night-rail";
 import { getHeroes } from "@/lib/heroes";
 import { toParty } from "@/lib/party";
 import { toSeatedPlayers } from "@/lib/party-seats";
@@ -93,8 +94,11 @@ export default async function DraftPage() {
   const portraits = Object.fromEntries(heroList.map((h) => [h.id, h.image]));
 
   return (
-    <main className="page flex flex-1 flex-col gap-5 py-8">
-      <DraftBoard key={party?.id ?? "solo"} player={player} portraits={portraits} signedIn={Boolean(user)} party={party} userId={user?.id ?? null} stacks={stacks} />
-    </main>
+    <>
+      <NightRail />
+      <main className="page flex flex-1 flex-col gap-5 py-8">
+        <DraftBoard key={party?.id ?? "solo"} player={player} portraits={portraits} signedIn={Boolean(user)} party={party} userId={user?.id ?? null} stacks={stacks} />
+      </main>
+    </>
   );
 }

@@ -360,6 +360,28 @@ Your Game (`components/game-story-panel.tsx`, `components/player-view.tsx`) is t
 - The team's part (headline, The Team line, game plans, Danger Heroes, If the Game Goes Wrong) lives on the Game
   Story tab alone, so no tab repeats it.
 
+## Night Rail
+
+The Night Rail (`components/night-rail.tsx`, stages in `lib/night-stages.ts`) is the Draft page's story line: the
+four stages of one night of Dota as steps in a bar that stays under the top bar.
+
+- **Stages**, in order: Draft, Horn, Game, Review. Each step is a 28px square marker (`rounded-md`, 24px below 768px)
+  with its number, the stage's name (`text-sm`, semibold) and a status line under it (`text-xs`, muted): `4 of 10 In`,
+  First 10 Minutes, Items, Fights, Skills, After the Game. Below 768px the status line is for screen readers only.
+- **States.** The stage being read has the copper marker and its name in `fg`. A stage that is behind the player and
+  not being read shows a copper tick on `raised`. A stage that is not open yet is dimmed (`opacity-45`) and is a link
+  that goes nowhere (`aria-disabled`). The 2px line between two steps turns copper once the first is behind and the
+  next is open, so the rail fills as the night goes on.
+- **What opens a stage** comes from the draft, never from a click: Draft is done at ten heroes; Horn and Game open
+  with the game guide; Review opens when the game's result is saved, shows Won or Lost, and leads to the report.
+- **A click moves, it never swaps the page.** Draft, Horn and Game are parts of the same page (`STAGE_ID`): the page
+  scrolls there (at once under reduced motion), the part takes the keyboard, and its step lights as it is read.
+  Each part keeps a `scroll-mt` that clears the top bar and the rail.
+- The bar is `sticky top-16`, 64px tall (52px below 768px), `bg-bg` with a `line` border under it, one layer under
+  the top bar. Anything else that sticks or pops up on Draft stays clear of both bars.
+- The board tells the rail how far the night is (`useNightReport`); the rail is drawn outside the page column, so it
+  is there from the first paint and the page does not jump.
+
 ## Page Tour
 
 `PageTour` (`components/page-tour.tsx`) is the **?** button that teaches a page by lighting one control at a time. Can

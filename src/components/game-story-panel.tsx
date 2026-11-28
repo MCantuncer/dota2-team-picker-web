@@ -9,6 +9,7 @@ import { itemArt, StoryTimeline } from "./story-timeline";
 import { ThreatPlanPanel } from "./threat-plan-panel";
 import { ItemCardProvider } from "./item-card";
 import type { DraftThreat } from "@/lib/engine/threat-plan";
+import { STAGE_ID } from "@/lib/night-stages";
 import { afterLane } from "@/lib/story-axis";
 
 export interface GameStoryPanelProps {
@@ -90,7 +91,7 @@ export function GameStoryPanel({ plan, heroName, icons, playerNames, myPosition,
   return (
     // Every item icon in here opens its card next to itself (item-card.tsx).
     <ItemCardProvider items={items} neutrals={neutrals}>
-      <section aria-label="Your Game" className="flex flex-col gap-6 border-t border-line pt-6">
+      <section id={STAGE_ID.horn} tabIndex={-1} aria-label="Your Game" className="flex scroll-mt-29 flex-col gap-6 border-t border-line pt-6 outline-none md:scroll-mt-32">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="section-title">Your Game</h2>
           {action}
