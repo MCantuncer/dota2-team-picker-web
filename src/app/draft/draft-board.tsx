@@ -232,6 +232,8 @@ export function DraftBoard({
   const locked = captainId !== null && captainId !== party?.userId;
   const captainName = captainId ? (live.party?.members.find((m) => m.id === captainId)?.name ?? "The captain") : null;
   const [chosenView, setView] = useState<"mine" | "players" | "team">("mine");
+  // On a phone one hero's line is open under its row of portraits at a time, on either team.
+  const [openSlot, setOpenSlot] = useState<number | null>(null);
   // Planning for a Stack without playing yourself: there are no picks of your own to show.
   const notPlaying = lineupPlan !== null && lineupPlan.myPosition === null;
   const view = notPlaying && chosenView === "mine" ? "players" : chosenView;
@@ -735,8 +737,12 @@ export function DraftBoard({
           name={hero(a.heroId).name}
           portrait={portraits[a.heroId]}
           side={mySide ?? "radiant"}
+          position={a.position}
+          isGuess={a.isGuess}
           by={captainId ? undefined : enteredBy(a.heroId)}
           onRemove={locked ? undefined : () => act({ kind: "remove", heroId: a.heroId })}
+          isOpen={openSlot === a.heroId}
+          onToggle={(open) => setOpenSlot(open ? a.heroId : null)}
         >
           <PositionPicker
             heroName={hero(a.heroId).name}
@@ -787,8 +793,12 @@ export function DraftBoard({
           name={hero(e.heroId).name}
           portrait={portraits[e.heroId]}
           side={mySide === "dire" ? "radiant" : "dire"}
+          position={e.position}
+          isGuess={e.isGuess}
           by={captainId ? undefined : enteredBy(e.heroId)}
           onRemove={locked ? undefined : () => act({ kind: "remove", heroId: e.heroId })}
+          isOpen={openSlot === e.heroId}
+          onToggle={(open) => setOpenSlot(open ? e.heroId : null)}
         >
           <PositionPicker
             heroName={hero(e.heroId).name}
