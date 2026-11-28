@@ -508,6 +508,10 @@ page stays about a screen and a half instead of carrying the grid of every hero 
   starts on Done so its keyboard does not cover the grid.
 - **Tiles.** A click adds or removes the hero and saves at once. A hero in the pool takes the accent edge and its
   number in the list; the rest sit at 55% until hovered or focused.
+- **Room under a docked card.** With the grid gone the page is short, so on a phone a card docked at the bottom of
+  the screen (the hero pool card) would cover its last lines for good. A docked card that uses `dockedRoom`
+  (`src/components/docked-room.ts`) makes the page keep the card's height as room under itself (`--docked`), so the
+  last line scrolls clear of it.
 
 ## Build Path
 

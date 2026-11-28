@@ -16,11 +16,14 @@ test("a player adds and removes heroes in the Hero Grid Sheet", async ({ page })
   await mid.getByRole("button", { name: "Add Heroes" }).click();
   const sheet = page.getByRole("dialog", { name: "Add Mid Heroes" });
   await expect(sheet).toContainText("1 in your pool");
-  await expect(sheet.getByRole("button", { name: "Invoker", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expectAccessible(page);
 
-  // Enter adds the best match, a click adds or removes any portrait.
+  // A phone shows one attribute at a time, so the heroes are found by search here, which looks in all four.
   const search = sheet.getByRole("searchbox", { name: "Search heroes" });
+  await search.fill("invoker");
+  await expect(sheet.getByRole("button", { name: "Invoker", exact: true })).toHaveAttribute("aria-pressed", "true");
+
+  // Enter adds the best match, a click adds or removes any portrait.
   await search.fill("puck");
   await search.press("Enter");
   await expect(sheet).toContainText("2 in your pool");
