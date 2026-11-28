@@ -288,7 +288,13 @@ The Team Plan on /draft (`app/draft/team-plan.tsx`, `app/draft/super-team.tsx`) 
 ## My Picks
 
 My Picks on /draft is the Pick Strip (`app/draft/pick-strip.tsx`) on the same mid lane at full width. The answer to
-"what do I pick" sits straight under the board, so it needs no scrolling; Who Has the Better Chance comes after it.
+"what do I pick" sits straight under the board, so it needs no scrolling.
+
+- **Three views** close the lane, one on screen at a time, so the page stays short: Why This Hero (the open hero's
+  full card), Score Ladder and Draft Edge (Who Has the Better Chance). A Lane Cut switch named Show picks the view
+  and fills the width on a phone; under 380px its first name is just Why. Opening a pick, by click or number key,
+  always shows its card. A view with nothing to show has no button, and one view alone has no switch. On every
+  other screen of the board (a Team Plan, the finished board) Who Has the Better Chance stands on its own.
 
 - **The strip** is every listed hero side by side: eight tiles in one row from 1280px, four to a row from 640px, one
   row per hero on a phone. A tile is the render in a Lane Cut, the name, the score with its strength, the main
@@ -303,7 +309,7 @@ My Picks on /draft is the Pick Strip (`app/draft/pick-strip.tsx`) on the same mi
 - **The label** on the first tile is Best when no hero for the position scores higher, else Your Best. The open card
   has the full label: Best Pick Right Now (Clear Best Pick when the gap beats the error), or Best of Your Heroes
   (Clear Best of Your Heroes) when another hero scores higher. A label never contradicts the place line.
-- **One full card** under the strip (`BestCard` in `app/draft/my-picks.tsx`) is the open hero's: the Best pick at the
+- **One full card**, the Why This Hero view (`BestCard` in `app/draft/my-picks.tsx`), is the open hero's: the Best pick at the
   start, any other after a click on its tile (the tile is a pressed button, with a caret under it). The card has the
   render, the label or the place in the list (2nd Pick), Pos and the green You pill, score and place, the verdict,
   Picked and an icon Banned, Why This Hero, the score split into From This Draft and From Meta, Role and Comfort
@@ -324,7 +330,9 @@ My Picks on /draft is the Pick Strip (`app/draft/pick-strip.tsx`) on the same mi
 - **Not This Game** takes the columns the tiles leave: the player's other heroes that score below 0 share one dashed
   box (face, name, score in Dire red, and the score part that sinks each, with the enemy when it is the matchups)
   instead of a tile each. Each still opens its card. The first hero always keeps its tile, even below 0.
-- The **Score Ladder** (every listed score with the band the data could be off by) closes the lane.
+- The **Score Ladder** view is every listed score with the band the data could be off by.
+- **New patch**: in a patch's first days a copper chip beside the page title says the patch and its day ("7.42 Day
+  3") and opens the notice under the board. The notice is closed at the start, so it costs the page no height.
 
 ## Per Player
 

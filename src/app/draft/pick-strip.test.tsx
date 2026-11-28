@@ -397,8 +397,40 @@ describe("PickStrip", () => {
     expect(screen.queryByText(/Picks Puck/)).toBeNull();
   });
 
-  it("puts every listed hero on the Score Ladder", () => {
+  it("shows one view under the picks at a time: Why This Hero, Score Ladder or Draft Edge", async () => {
+    strip({ edge: <section aria-label="Who Has the Better Chance">Enemy Favored</section> });
+    const show = within(screen.getByRole("group", { name: "Show" }));
+    expect(show.getAllByRole("button").map((b) => b.textContent)).toEqual(["Why This Hero", "Score Ladder", "Draft Edge"]);
+    expect(show.getByRole("button", { name: "Why This Hero" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("article", { name: "Invoker" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Score Ladder" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Who Has the Better Chance" })).toBeNull();
+
+    await userEvent.click(show.getByRole("button", { name: "Draft Edge" }));
+    expect(screen.getByRole("region", { name: "Who Has the Better Chance" })).toHaveTextContent("Enemy Favored");
+    expect(screen.queryByRole("article", { name: "Invoker" })).toBeNull();
+
+    // Opening a pick, by a tap or its number key, always shows that pick's card.
+    await userEvent.click(within(tile("Puck")).getByRole("button", { name: /^Puck,/ }));
+    expect(show.getByRole("button", { name: "Why This Hero" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("article", { name: "Puck" })).toBeInTheDocument();
+    await userEvent.click(show.getByRole("button", { name: "Score Ladder" }));
+    await userEvent.keyboard("1");
+    expect(screen.getByRole("article", { name: "Invoker" })).toBeInTheDocument();
+  });
+
+  it("has no Draft Edge view without an edge, and no switch with one view only", () => {
+    const { unmount } = strip();
+    expect(within(screen.getByRole("group", { name: "Show" })).getAllByRole("button").map((b) => b.textContent)).toEqual(["Why This Hero", "Score Ladder"]);
+    unmount();
+    strip({ picks: [picks[0]!] });
+    expect(screen.queryByRole("group", { name: "Show" })).toBeNull();
+    expect(screen.getByRole("article", { name: "Invoker" })).toBeInTheDocument();
+  });
+
+  it("puts every listed hero on the Score Ladder", async () => {
     strip();
+    await userEvent.click(screen.getByRole("button", { name: "Score Ladder" }));
     const ladder = screen.getByRole("region", { name: "Score Ladder" });
     expect(within(ladder).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       "Invoker+9.7",

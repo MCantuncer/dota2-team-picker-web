@@ -96,9 +96,19 @@ interface PickStripProps {
   enemies: readonly number[];
   onPicked?: (heroId: number) => void;
   onBanned?: (heroId: number) => void;
+  /** Who Has the Better Chance for this draft: the Draft Edge view under the picks. Left out, there is no such view. */
+  edge?: ReactNode;
 }
 
-/** My Picks as a strip of tiles on the lane, with the open hero's full card under it. */
+/** The views under the picks, one on screen at a time, so the page stays short. */
+const PANELS = { why: "Why This Hero", ladder: "Score Ladder", edge: "Draft Edge" } as const;
+type Panel = keyof typeof PANELS;
+
+/**
+ * My Picks as a strip of tiles on the lane. Under it one of three views, picked on a Lane Cut switch: the open
+ * hero's full card (Why This Hero), every listed hero on one axis (Score Ladder), and who has the better chance
+ * (Draft Edge). Opening a pick always shows its card.
+ */
 export function PickStrip({
   head,
   notices = [],
@@ -111,6 +121,7 @@ export function PickStrip({
   enemies,
   onPicked,
   onBanned,
+  edge,
 }: PickStripProps) {
   const ctx: PickCtx = { hero, heroes, enemies: new Set(enemies), position, onPicked, onBanned };
   // The first always gets a tile, even below 0; any other hero below 0 goes to Not This Game.
@@ -126,9 +137,13 @@ export function PickStrip({
   // The tiles in order, as the keys 1 to 9 count them.
   const numbered = [...tiles, ...(outsider ? [outsider.entry] : [])].slice(0, 9);
   const armed = onPicked && keyed !== null && keyed === openId ? (numbered.find((p) => p.suggestion.heroId === keyed) ?? null) : null;
+  const [wanted, setPanel] = useState<Panel>("why");
+  const panels: Panel[] = [...(open ? ["why" as const] : []), ...(picks.length > 1 ? ["ladder" as const] : []), ...(edge ? ["edge" as const] : [])];
+  const panel = panels.includes(wanted) ? wanted : panels[0];
   const openTile = (heroId: number) => {
     setChosen(heroId);
     setKeyed(null);
+    setPanel("why");
   };
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
@@ -144,6 +159,7 @@ export function PickStrip({
       e.preventDefault();
       setChosen(entry.suggestion.heroId);
       setKeyed(entry.suggestion.heroId);
+      setPanel("why");
       return;
     }
     // Enter on a button or link is that control's own; only the page or an empty box marks the keyed pick.
@@ -233,22 +249,44 @@ export function PickStrip({
           {out.length > 0 && <NotThisGame entries={out} span={columns - cells} openId={openId} onOpen={openTile} ctx={ctx} />}
         </div>
       </Stop>
-      {open && (
-        <Stop isLast={picks.length < 2} node={<span className="lane-node lane-node-open" />} nodeClass="top-[4.25rem]">
-          <BestCard
-            id="pick-detail"
-            entry={open}
-            reacting={reacting}
-            ctx={ctx}
-            rank={outsider && open === outsider.entry ? null : picks.indexOf(open) + 1}
-            leader={leader}
-            outsiderText={outsider && open === outsider.entry ? outsider.text : undefined}
-          />
-        </Stop>
-      )}
-      {picks.length > 1 && (
-        <Stop isLast node={<span className="lane-node lane-node-open" />} nodeClass="top-[2.125rem]">
-          <ScoreLadder list={picks.map((p) => p.suggestion)} hero={hero} />
+      {panel && (
+        <Stop isLast node={<span className="lane-node lane-node-open" />} nodeClass={panels.length > 1 ? "top-[0.6875rem]" : "top-[2.125rem]"}>
+          {/* The tiles open their hero's card here, whichever view is on. */}
+          <div id="pick-views" className="flex min-w-0 flex-col gap-3">
+            {panels.length > 1 && (
+              <div
+                role="group"
+                aria-label="Show"
+                className="lane-seg self-start max-sm:flex max-sm:self-stretch max-sm:[&>button]:flex-1 max-sm:[&>button]:px-2 max-[379px]:[&>button]:px-1"
+              >
+                {panels.map((p) => (
+                  <button key={p} type="button" aria-pressed={p === panel} onClick={() => setPanel(p)}>
+                    {/* The narrowest phones have no room for the long name beside the other two. */}
+                    {p === "why" ? (
+                      <>
+                        Why <span className="max-[379px]:sr-only">This Hero</span>
+                      </>
+                    ) : (
+                      PANELS[p]
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+            {panel === "why" && open && (
+              <BestCard
+                id="pick-detail"
+                entry={open}
+                reacting={reacting}
+                ctx={ctx}
+                rank={outsider && open === outsider.entry ? null : picks.indexOf(open) + 1}
+                leader={leader}
+                outsiderText={outsider && open === outsider.entry ? outsider.text : undefined}
+              />
+            )}
+            {panel === "ladder" && <ScoreLadder list={picks.map((p) => p.suggestion)} hero={hero} />}
+            {panel === "edge" && edge}
+          </div>
         </Stop>
       )}
     </div>
@@ -322,7 +360,7 @@ function Tile({
         type="button"
         onClick={onOpen}
         aria-pressed={isOpen}
-        aria-controls="pick-detail"
+        aria-controls="pick-views"
         aria-label={`${s.name}, ${signed(s.score)} points${entry.gain !== null ? `, ${signed(entry.gain)}% win chance` : ""}${
           risk ? `, risk ${ctx.hero(risk.heroId).name}` : ""
         }. Show why.`}
@@ -464,7 +502,7 @@ function NotThisGame({
                 type="button"
                 onClick={() => onOpen(s.heroId)}
                 aria-pressed={openId === s.heroId}
-                aria-controls="pick-detail"
+                aria-controls="pick-views"
                 className={`flex w-full min-w-0 items-start gap-2.5 rounded-md p-1.5 text-left ${openId === s.heroId ? "bg-raised" : "hover:bg-raised"}`}
               >
                 <Face id={s.heroId} hero={ctx.hero} size={32} />

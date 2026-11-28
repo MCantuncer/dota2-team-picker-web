@@ -178,7 +178,10 @@ test("the draft screen shows the win chance once a checked model exists", async 
   const ally = page.getByLabel("My team pick, e.g. cm5");
   await ally.fill("cm5");
   await ally.press("Enter");
-  // One side picked: no checked model for one pick, so the band shows the draft edge in points.
+  // One side picked: no checked model for one pick, so the band shows the draft edge in points. While picking it
+  // is the Draft Edge view under the picks.
+  const show = page.getByRole("group", { name: "Show" });
+  await show.getByRole("button", { name: "Draft Edge" }).click();
   const band = page.getByRole("region", { name: "Who Has the Better Chance" });
   await expect(band).toContainText("Draft Edge Now, 1 Pick In");
   await expect(band).not.toContainText(/\d+\.\d%/);
@@ -189,6 +192,8 @@ test("the draft screen shows the win chance once a checked model exists", async 
   // Every tile says how much its hero moves the win chance, and so does the open card.
   const picks = page.getByRole("list", { name: "Suggested heroes" }).locator(":scope > li");
   await expect(picks.getByTitle("Change in your team's win chance")).toHaveCount(8);
+  await show.getByRole("button", { name: "Why This Hero" }).click();
+  await expect(band).toHaveCount(0);
   await expect(page.locator("#pick-detail").getByTitle("Change in your team's win chance")).toHaveCount(1);
   await expectAccessible(page);
 });
@@ -212,6 +217,8 @@ test("the draft screen shows what teams with drafts like this won once all 10 he
     await enemy.fill(hero);
     await enemy.press("Enter");
   }
+  // Nine heroes in: the card is still the Draft Edge view under the picks.
+  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Draft Edge" }).click();
   const card = page.getByRole("region", { name: "Who Has the Better Chance" });
   await expect(card).toContainText("Once all 10 heroes are in and your side is set");
 

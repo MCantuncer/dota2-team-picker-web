@@ -1,8 +1,34 @@
+import { Icon } from "@/components/icon";
 import type { PatchNotice } from "@/lib/patch-notice";
 
+/** The id the chip opens: put it on the element that holds the notice. */
+export const PATCH_NOTICE_ID = "patch-notice";
+
 /**
- * Under the Draft header while a patch is young: the patch number on a copper tile, its day, how many of its own
- * games the picks use, and a bar of how much of the pick data is from this patch. Item and skill builds come from
+ * The patch notice closed to a chip beside the Draft title, so it costs no line of the page: the patch and its day.
+ * A press opens the full notice under the header, and another closes it.
+ */
+export function PatchChip({ notice, isOpen, onToggle }: { notice: PatchNotice; isOpen: boolean; onToggle: () => void }) {
+  const newest = notice.release ?? notice;
+  return (
+    <button
+      type="button"
+      aria-expanded={isOpen}
+      aria-controls={PATCH_NOTICE_ID}
+      onClick={onToggle}
+      className="chip chip-accent h-7 cursor-pointer gap-1.5 px-2.5 text-sm"
+    >
+      <span className="sr-only">New Patch</span> <span className="num font-semibold">{newest.name}</span> <span>Day {newest.day}</span>
+      <span aria-hidden className={`transition-transform ${isOpen ? "rotate-180" : ""}`}>
+        <Icon name="chevronDown" />
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Opened from the patch chip, under the Draft header while a patch is young: the patch number on a copper tile, its
+ * day, how many of its own games the picks use, and a bar of how much of the pick data is from this patch. Item and skill builds come from
  * STRATZ, whose windows still reach back past the patch, so the line says so. After a letter patch (7.42a) the tile
  * and day are the letter patch's, and the line says its games weigh more.
  */
@@ -11,6 +37,7 @@ export function NewPatchNotice({ notice }: { notice: PatchNotice }) {
   const newest = notice.release ?? notice;
   return (
     <section
+      id={PATCH_NOTICE_ID}
       aria-label={`New Patch ${newest.name}`}
       className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-xl bg-surface p-3 ring-1 ring-inset ring-line sm:grid-cols-[auto_minmax(0,1fr)_14rem]"
     >
