@@ -235,8 +235,8 @@ No underlined or plain text links anywhere. Every link is a designed control, pi
 
 The site carries ads only as one designed slot per reading page, `SponsorBand` (`src/components/sponsor-band.tsx`):
 
-- **Where**: Meta (after the Meta Map) and Proof (before By Rank and Role), between two panels in the middle of the
-  page. Never on Draft, a live game, sign in, Stacks or Home, and never a second slot on a page.
+- **Where**: Meta (under the open view) and Proof (before By Rank and Role, between two panels in the middle of the
+  page). Never on Draft, a live game, sign in, Stacks or Home, and never a second slot on a page.
 - **Look**: the word Sponsor in 14px semibold above a panel frame of its own, so it is never taken for one of our
   findings. One still picture, centred: 728 by 90 from `md`, 320 by 100 on a phone.
 - **Still**: no floating, sticky, pop up or slide in ads, no sound, no video. The picture's room is kept before it
@@ -440,6 +440,20 @@ without hiding what matters (Views and Folds, Can 2026-11-28).
   steps. Everything starts closed.
 - **What folds:** only what is read once and has a fact to show. The thing the page is for stays open: Build Path, At
   the Horn, the lane result. Never fold something to a bare title.
+
+## Views
+
+Parts of a page that stand side by side in weight are views: one is on screen at a time, picked on a Lane Cut switch
+named Show, so no part is a long way down the page (Views and Folds, Can 2026-11-28).
+
+- **Meta has five** under its Role and Rank filters: Leaders (The Meta at a Glance, or a role's leaders and builds),
+  Movers (Winners and Losers), Map, New Items and Every Hero. The switch fills the width on a phone, where the two
+  long names are Items and Heroes. A view with nothing to show has no button.
+- **A picked hero is a screen of its own.** Its card takes the place of the switch and the view, under a Back to
+  (the view) button, and starts at the top of the screen. Back returns to the same place in the view, with the hero
+  still marked on the map and in the table.
+- **The address names the screen** (`/meta?view=map&hero=82`, `src/app/meta/meta-view.ts`), so a link opens it. A
+  view changes the address in place; a hero card is a history entry, so the browser's Back closes it.
 
 ## Page Tour
 
