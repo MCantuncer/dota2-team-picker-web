@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { SNAPSHOT_URL } from "../src/lib/engine/snapshot";
 import type { Page } from "@playwright/test";
-import { expectAccessible, heroData, newPlayer, savedSuggestions, seedHeroStats, seedMidHeroes, startPartyOnDraft, test, uniqueEmail } from "./helpers";
+import { expectAccessible, heroData, newPlayer, openSlot, savedSuggestions, seedHeroStats, seedMidHeroes, startPartyOnDraft, test, uniqueEmail } from "./helpers";
 
 /** The position chosen for an ally, as its checked radio. */
 const chosen = (page: Page, hero: string) =>
@@ -139,12 +139,14 @@ test("the draft screen guesses ally positions and swaps them in one click", asyn
 
   // Lion has no position typed, so it shows a guess until someone sets it.
   const lion = page.getByRole("radiogroup", { name: "Lion position" });
+  await openSlot(page, "Lion");
   await expect(lion.getByRole("radio", { name: /guessed/ })).toBeVisible();
   await expect(page.getByText("Dashed Is a Guess")).toBeVisible();
 
   // Giving Lion Crystal Maiden's position swaps them, so two heroes never share one.
   await lion.getByRole("radio", { name: /^Pos 5/ }).click();
   await expect(chosen(page, "Lion")).toHaveAccessibleName(/^Pos 5/);
+  await openSlot(page, "Crystal Maiden");
   await expect(page.getByRole("radiogroup", { name: "Crystal Maiden position" }).getByRole("radio", { name: /guessed/ })).toBeVisible();
   await expectAccessible(page);
 });
@@ -158,12 +160,14 @@ test("the draft screen lets the player set enemy positions over the guess", asyn
   // A digit sets the position; without one the engine's guess shows dashed.
   await expect(chosen(page, "Shadow Fiend")).toHaveAccessibleName(/^Pos 2/);
   const pa = page.getByRole("radiogroup", { name: "Phantom Assassin position" });
+  await openSlot(page, "Phantom Assassin");
   await expect(pa.getByRole("radio", { name: /guessed/ })).toBeVisible();
   await expect(page.getByText("Dashed Is a Guess")).toBeVisible();
 
   // Moving Phantom Assassin to mid swaps Shadow Fiend back to a guess, so two enemies never share one.
   await pa.getByRole("radio", { name: /^Pos 2/ }).click();
   await expect(chosen(page, "Phantom Assassin")).toHaveAccessibleName(/^Pos 2/);
+  await openSlot(page, "Shadow Fiend");
   await expect(page.getByRole("radiogroup", { name: "Shadow Fiend position" }).getByRole("radio", { name: /guessed/ })).toBeVisible();
   await expectAccessible(page);
 });
@@ -389,6 +393,7 @@ test("the Night Rail follows the draft and a step opens as a screen of its own",
   await expect(guide).toHaveCount(0);
   // Taking a hero out closes Horn and Game again.
   await page.getByRole("button", { name: "Edit Draft" }).click();
+  await openSlot(page, "Lich");
   await page.getByRole("button", { name: "Remove Lich" }).click();
   await expect(step("Horn First 10 Minutes")).toHaveAttribute("aria-disabled", "true");
   // Review stays closed until the game's result is saved.
