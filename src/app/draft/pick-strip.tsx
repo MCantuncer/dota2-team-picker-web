@@ -18,6 +18,8 @@ import { Face, FacedText, HeadMark, minus, Stop, type PlanHeroOf } from "./team-
 
 /** Every tile puts the render's face on the same spot at the same scale. */
 const TILE_ART: HeroArtPlacement = { width: 232, at: [0.5, 0.44] };
+/** The same cut of the hero in the 44px frame of a phone's row. */
+const ROW_ART: HeroArtPlacement = { width: 160, at: [0.5, 0.44] };
 /** The strip is eight tiles wide, so a ninth (the hero from outside the pool) only narrows them a little. */
 const STRIP_COLUMNS = 8;
 /**
@@ -217,7 +219,7 @@ export function PickStrip({
       <Stop node={<span className="lane-node lane-node-now" />} nodeClass="top-[3.25rem]">
         <div
           data-tour="draft-picks"
-          className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-[repeat(var(--narrow),minmax(0,1fr))] xl:grid-cols-[repeat(var(--cols),minmax(0,1fr))]"
+          className="grid min-w-0 grid-cols-1 gap-1.5 md:grid-cols-[repeat(var(--narrow),minmax(0,1fr))] md:gap-2 xl:grid-cols-[repeat(var(--cols),minmax(0,1fr))]"
           style={{ "--cols": columns, "--narrow": narrowColumns(cells) } as CSSProperties}
         >
           <ol aria-label="Suggested heroes" className="contents">
@@ -294,34 +296,34 @@ export function PickStrip({
 }
 
 /** The main reason for a hero, number first, and its named risk on a line of its own. */
-function TileReason({ entry, ctx }: { entry: PickEntry; ctx: PickCtx }) {
+function TileReason({ entry, ctx, className }: { entry: PickEntry; ctx: PickCtx; className: string }) {
   const lines = reasonLines(entry.suggestion, ctx.heroes, ctx.owner);
   const main = lines.find((l) => !l.isWarn);
-  const risk = entry.isWeak ? null : entry.risk;
+  // Always there, even empty: from 768px it is a row every tile shares.
   return (
-    <span className="flex min-w-0 flex-col gap-1.5 text-left text-sm leading-5 text-muted">
-      {main && (
-        <span>
-          {main.lead && <span className="font-semibold text-fg tabular-nums">{minus(main.lead)} </span>}
-          {/* The note in brackets ("likely your lane") is on the full card. */}
-          <FacedText text={main.text.replace(/\s*\([^)]*\)$/, "")} heroes={main.heroes} hero={ctx.hero} enemies={ctx.enemies} isStacked />
-        </span>
-      )}
-      {risk && (
-        <span className="flex items-center gap-1.5 text-warn md:hidden">
-          <Icon name="alert" />
-          <span className="sr-only">Risk:</span>
-          <Face id={risk.heroId} hero={ctx.hero} isEnemy />
-          <span className="min-w-0 font-medium break-words">{ctx.hero(risk.heroId).name}</span>
-        </span>
-      )}
+    <span data-reason className={`min-w-0 text-left text-sm leading-5 text-muted ${main ? "" : "max-md:hidden"} ${className}`}>
+      {main?.lead && <span className="font-semibold text-fg tabular-nums">{minus(main.lead)} </span>}
+      {/* The note in brackets ("likely your lane") is on the full card. */}
+      {main && <FacedText text={main.text.replace(/\s*\([^)]*\)$/, "")} heroes={main.heroes} hero={ctx.hero} enemies={ctx.enemies} isStacked />}
+    </span>
+  );
+}
+
+/** The risk mark of a pick: the warning icon and the enemy's face. On the art from 768px, beside the name on a phone. */
+function RiskMark({ risk, ctx, className }: { risk: NonNullable<PickEntry["risk"]>; ctx: PickCtx; className: string }) {
+  return (
+    <span className={`chip micro h-auto gap-1 py-0.5 pr-0.5 pl-1 text-warn ${className}`} title={`Risk: ${signed(risk.points)} points against ${ctx.hero(risk.heroId).name}`}>
+      <Icon name="alert" />
+      <span className="sr-only">Risk: {ctx.hero(risk.heroId).name}</span>
+      <Face id={risk.heroId} hero={ctx.hero} isEnemy />
     </span>
   );
 }
 
 /**
- * One hero of the strip. Across on a phone (art, then the words, then Picked); a column from 640px, where the rows of
- * every tile line up (art, name, score, reason, Picked). The tile opens the hero's card; Picked is its own button.
+ * One hero of the strip. On a phone it is one line (face, name, score, strength, Picked) and only the open pick adds
+ * its reason, so eight picks fit a screen; a column from 768px, where the rows of every tile line up (art, name,
+ * score, reason, Picked). The tile opens the hero's card; Picked is its own button.
  */
 function Tile({
   entry,
@@ -350,7 +352,7 @@ function Tile({
   const risk = entry.risk && !entry.isWeak ? entry.risk : null;
   return (
     <li
-      className={`relative grid min-w-0 grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-lg p-2.5 md:row-span-5 md:grid-cols-1 md:grid-rows-subgrid md:items-stretch ${
+      className={`relative grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-2 rounded-lg px-2 py-1.5 md:row-span-5 md:grid-cols-1 md:grid-rows-subgrid md:items-stretch md:gap-x-3 md:p-2.5 ${
         isOutsider
           ? "border border-dashed border-line-control bg-surface/50"
           : `ring-1 ring-inset ${isBest ? "ring-accent/45" : isOpen ? "ring-line-hover" : "ring-line"} ${isOpen ? "bg-raised" : "bg-surface"}`
@@ -367,7 +369,10 @@ function Tile({
         className="col-span-2 grid min-w-0 grid-cols-subgrid items-center gap-y-2 rounded-md text-left md:col-span-1 md:row-span-4 md:grid-cols-1 md:grid-rows-subgrid md:items-stretch"
       >
         <span className="relative block">
-          <HeroStage key={s.heroId} size={72} className="h-16 w-full md:h-[4.5rem]">
+          <HeroStage key={`row-${s.heroId}`} size={44} className="size-11 md:hidden">
+            {portrait && <HeroArt heroId={s.heroId} portrait={portrait} placement={ROW_ART} />}
+          </HeroStage>
+          <HeroStage key={s.heroId} size={72} className="h-[4.5rem] w-full max-md:hidden">
             {portrait && <HeroArt heroId={s.heroId} portrait={portrait} placement={TILE_ART} />}
           </HeroStage>
           {number !== null && (
@@ -376,18 +381,9 @@ function Tile({
             </kbd>
           )}
           {label && <span className="chip chip-accent micro absolute top-1.5 right-1.5 z-2 max-md:hidden">{label}</span>}
-          {risk && (
-            <span
-              className="chip micro absolute bottom-1.5 left-1.5 z-2 h-auto gap-1 py-0.5 pr-0.5 pl-1 text-warn max-md:hidden"
-              title={`Risk: ${signed(risk.points)} points against ${ctx.hero(risk.heroId).name}`}
-            >
-              <Icon name="alert" />
-              <span className="sr-only">Risk: {ctx.hero(risk.heroId).name}</span>
-              <Face id={risk.heroId} hero={ctx.hero} isEnemy />
-            </span>
-          )}
+          {risk && <RiskMark risk={risk} ctx={ctx} className="absolute bottom-1.5 left-1.5 z-2 max-md:hidden" />}
         </span>
-        <span className="flex min-w-0 flex-col gap-1 md:contents">
+        <span className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 md:contents">
           <span className="flex min-w-0 flex-wrap content-start items-center gap-x-2 gap-y-1">
             <span data-hero-name className="text-sm leading-5 font-semibold break-words text-fg">
               {s.name}
@@ -396,10 +392,11 @@ function Tile({
             {label && <span className="chip chip-accent micro md:hidden">{label}</span>}
             {/* Beside the name, or under a long one: the art keeps only the Best label and the risk. */}
             {mark && <span className="chip micro">{mark}</span>}
+            {risk && <RiskMark risk={risk} ctx={ctx} className="md:hidden" />}
           </span>
-          <span className="flex items-center justify-between gap-2">
-            <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-              <span className={`text-xl leading-8 font-semibold tracking-tight tabular-nums ${s.score < 0 ? "text-dire" : "text-fg"}`}>
+          <span className="flex items-center justify-between gap-2.5 md:gap-2">
+            <span className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-1.5 md:justify-start">
+              <span className={`text-lg leading-7 font-semibold tracking-tight tabular-nums md:text-xl md:leading-8 ${s.score < 0 ? "text-dire" : "text-fg"}`}>
                 {signed(s.score)}
               </span>
               {/* Only when a checked model gives a win chance: how much this pick moves it. */}
@@ -414,7 +411,8 @@ function Tile({
             </span>
             <Strength place={s.place} isWeak={s.score < 0} />
           </span>
-          <TileReason entry={entry} ctx={ctx} />
+          {/* On a phone only the open pick says why; the others are on their cards. */}
+          <TileReason entry={entry} ctx={ctx} className={`col-span-full ${isOpen ? "" : "max-md:hidden"}`} />
         </span>
       </button>
       {isOpen && (

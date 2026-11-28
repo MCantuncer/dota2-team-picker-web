@@ -296,16 +296,19 @@ My Picks on /draft is the Pick Strip (`app/draft/pick-strip.tsx`) on the same mi
   always shows its card. A view with nothing to show has no button, and one view alone has no switch. On every
   other screen of the board (a Team Plan, the finished board) Who Has the Better Chance stands on its own.
 
-- **The strip** is every listed hero side by side: eight tiles in one row from 1280px, four to a row from 640px, one
-  row per hero on a phone. A tile is the render in a Lane Cut, the name, the score with its strength, the main
-  reason (number first, a face before each hero it names) and Picked. The rows of every tile line up (subgrid).
-  The first tile is the copper one: the ring, the label and the filled Picked.
+- **The strip** is every listed hero side by side: eight tiles in one row from 1280px, four to a row from 768px. A
+  tile is the render in a Lane Cut, the name, the score with its strength, the main reason (number first, a face
+  before each hero it names) and Picked. The rows of every tile line up (subgrid). The first tile is the copper
+  one: the ring, the label and the filled Picked.
+- **On a phone** a pick is one line, 56px high, so eight fit one screen: the render in a 44px Lane Cut, the name
+  (wrapping, never cut), the score, the strength and Picked as a check button. Only the open pick adds its main
+  reason under the name; every other reason is one tap away on the pick's card.
 - **Win chance**: when a checked model gives one, the change a pick makes ("+1.2%") follows the score on its tile,
   green or Dire red, and the card spells it out ("+1.2% win chance").
 - **Strength** is five rising bars beside the score: where the hero stands among every hero for the position in this
   draft, in fifths (five bars for the top fifth). Red when the score is below 0. The legend sits in the lane's head.
-- **On the art**: only the Best label (top right; beside the name on a phone) and the risk mark (bottom left: the
-  warning icon and the enemy's face). Up 1, New and Outside Pool are a chip beside the name.
+- **On the art**: only the Best label (top right) and the risk mark (bottom left: the warning icon and the enemy's
+  face); both sit beside the name on a phone. Up 1, New and Outside Pool are a chip beside the name.
 - **The label** on the first tile is Best when no hero for the position scores higher, else Your Best. The open card
   has the full label: Best Pick Right Now (Clear Best Pick when the gap beats the error), or Best of Your Heroes
   (Clear Best of Your Heroes) when another hero scores higher. A label never contradicts the place line.
