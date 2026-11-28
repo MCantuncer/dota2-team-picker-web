@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { GameStoryPanel } from "@/components/game-story-panel";
 import { PositionLabel } from "@/components/position-label";
 import { draftVerdictTitle, laneLine } from "@/lib/draft-verdict";
-import { useNightReport } from "@/components/night-rail";
+import { focusNightStep, NextStep, useNightReport, useNightStep } from "@/components/night-rail";
 import { STAGE_ID } from "@/lib/night-stages";
 import { HeroFace } from "@/components/hero-frame";
 import { HeroInput } from "@/components/hero-input";
@@ -390,24 +390,23 @@ export function DraftBoard({
   const gamePlan = engine ? finishedDraftPlan(engine, picksByPosition, enemies, bracket, matchups, enemyPositions) : null;
   // The Night Rail above the page follows the draft: how many heroes are in, the game guide, the saved result.
   useNightReport(allyIds.length + enemies.length, gamePlan !== null, party ? shared.result : null);
-  // Game On: once the plan exists the page changes scene by itself, and the picking tools step aside. Edit Draft
-  // brings the board back until Back to the Game; a draft that is no longer full is a draft again anyway.
+  // Game On: once the plan exists the page changes scene by itself, and the picking tools step aside. The night's
+  // steps are then views of this page, one at a time, picked on the Night Rail: Draft is the Game On Stage, Horn and
+  // Game are Your Game. Edit Draft brings the board back on the Draft step until Back to the Game or another step; a
+  // draft that is no longer full is a draft again anyway.
+  const step = useNightStep(gamePlan !== null);
   const [isEditing, setEditing] = useState(false);
-  if (isEditing && gamePlan === null) setEditing(false);
+  if (isEditing && (gamePlan === null || step !== "draft")) setEditing(false);
   const isGameOn = gamePlan !== null && !isEditing;
-  // The scene opens at the top of the page with the keyboard on it, since the box the last hero was typed in is gone.
+  const scene = isGameOn ? step : "picking";
+  // A new scene opens at the top of the page with the keyboard on it, since what the player last touched is gone.
   // Not when the page loads with a finished draft: nothing changed in front of the player then.
-  const wasPicking = useRef(false);
+  const lastScene = useRef<typeof scene | null>(null);
   useEffect(() => {
-    if (!isGameOn) {
-      wasPicking.current = true;
-      return;
-    }
-    if (!wasPicking.current) return;
-    wasPicking.current = false;
-    window.scrollTo({ top: 0 });
-    document.getElementById(STAGE_ID.draft)?.focus({ preventScroll: true });
-  }, [isGameOn]);
+    const was = lastScene.current;
+    lastScene.current = scene;
+    if (was !== null && was !== scene && scene !== "picking") focusNightStep(scene);
+  }, [scene]);
 
   // The list this player saw last before their pick, kept for the saved game.
   const shownNow = suggestions.slice(0, 8).map((s) => s.heroId);
@@ -972,49 +971,54 @@ export function DraftBoard({
   return (
     <>
       {isGameOn ? (
-        <GameOnStage
-          title={draftVerdictTitle(oddsNow.edge, oddsNow.chance, winRange)}
-          line={laneLine(gamePlan.lanes, picksByPosition[myPosition - 1] ?? null, (id) => hero(id).name)}
-          facts={
-            <>
-              {patchName && <span className="chip chip-accent num">{patchName}</span>}
-              {!notPlaying && <PositionLabel position={myPosition} size={14} iconClassName="text-muted" />}
-              <span>{rank ? RANKS[rank - 1] : party ? PLANNER_RANK.name : ALL_RANKS.name}</span>
-              {party && <span className="chip chip-accent micro">Party</span>}
-            </>
-          }
-          ours={doneOurs}
-          theirs={doneTheirs}
-          side={mySide}
-          odds={oddsNow}
-          range={winRange}
-          game={gameControls}
-          actions={
-            <>
-              {/* A screen being shared can always be stopped from here. */}
-              {screen.watching && screen.watchControls}
-              <button onClick={() => setEditing(true)} data-tour="game-on-edit" className="btn btn-secondary btn-sm">
-                <Icon name="pencil" />
-                {locked ? "Show Draft" : "Edit Draft"}
-              </button>
-              {!locked && (
-                <button
-                  onClick={() => {
-                    startOver();
-                    refocus("ally");
-                  }}
-                  className="btn btn-secondary btn-sm"
-                >
-                  <Icon name="plus" />
-                  New Draft
-                </button>
-              )}
-              <PageTour tour="draft" />
-            </>
-          }
-        />
+        step === "draft" && (
+          <>
+            <GameOnStage
+              title={draftVerdictTitle(oddsNow.edge, oddsNow.chance, winRange)}
+              line={laneLine(gamePlan.lanes, picksByPosition[myPosition - 1] ?? null, (id) => hero(id).name)}
+              facts={
+                <>
+                  {patchName && <span className="chip chip-accent num">{patchName}</span>}
+                  {!notPlaying && <PositionLabel position={myPosition} size={14} iconClassName="text-muted" />}
+                  <span>{rank ? RANKS[rank - 1] : party ? PLANNER_RANK.name : ALL_RANKS.name}</span>
+                  {party && <span className="chip chip-accent micro">Party</span>}
+                </>
+              }
+              ours={doneOurs}
+              theirs={doneTheirs}
+              side={mySide}
+              odds={oddsNow}
+              range={winRange}
+              game={gameControls}
+              actions={
+                <>
+                  {/* A screen being shared can always be stopped from here. */}
+                  {screen.watching && screen.watchControls}
+                  <button onClick={() => setEditing(true)} data-tour="game-on-edit" className="btn btn-secondary btn-sm">
+                    <Icon name="pencil" />
+                    {locked ? "Show Draft" : "Edit Draft"}
+                  </button>
+                  {!locked && (
+                    <button
+                      onClick={() => {
+                        startOver();
+                        refocus("ally");
+                      }}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      <Icon name="plus" />
+                      New Draft
+                    </button>
+                  )}
+                  <PageTour tour="draft" />
+                </>
+              }
+            />
+            <NextStep to="horn" />
+          </>
+        )
       ) : (
-        <div id={STAGE_ID.draft} tabIndex={-1} className={`flex scroll-mt-48 flex-col gap-4 border-b border-line pb-5 outline-none ${picksFirst ? "-order-2" : ""}`}>
+        <div id={STAGE_ID.draft} tabIndex={-1} className={`flex flex-col gap-4 border-b border-line pb-5 outline-none ${picksFirst ? "-order-2" : ""}`}>
           {/* The page's buttons get their own column on a wide screen, so nothing ever sits part way under
               them: the title with Plan For, then Role and Rank, share the left side and wrap inside it. Below
               that everything is one left-aligned stack, and the settings' labels share one width so the
@@ -1367,6 +1371,14 @@ export function DraftBoard({
       {gamePlan && (
         <GameStoryPanel
           plan={gamePlan}
+          step={isGameOn && step !== "draft" ? step : null}
+          action={
+            <span className="flex flex-wrap items-center gap-2">
+              {/* A screen being shared can be stopped from every step. */}
+              {screen.watching && screen.watchControls}
+              <PageTour tour="draft" />
+            </span>
+          }
           heroName={(id) => hero(id).name}
           abilities={engine.data.heroAbilities}
           items={engine.data.items}

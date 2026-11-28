@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLineFilled, NIGHT_START, nightStages, STAGE_ID, stageInView, type Stage } from "./night-stages";
+import { isLineFilled, NIGHT_START, nightStages, STAGE_ID, stepFromHash, type Stage } from "./night-stages";
 
 const byKey = (stages: Stage[]) => Object.fromEntries(stages.map((s) => [s.key, s]));
 
@@ -59,20 +59,10 @@ describe("isLineFilled", () => {
   });
 });
 
-describe("stageInView", () => {
-  const tops = (at: Partial<Record<keyof typeof STAGE_ID, number>>) => (id: string) => {
-    const key = (Object.keys(STAGE_ID) as (keyof typeof STAGE_ID)[]).find((k) => STAGE_ID[k] === id);
-    return (key && at[key]) ?? null;
-  };
-
-  it("is Draft while the game guide is not on the page or still below the line", () => {
-    expect(stageInView(tops({}), 160)).toBe("draft");
-    expect(stageInView(tops({ horn: 900, game: 2300 }), 160)).toBe("draft");
-  });
-
-  it("is Horn once the guide's top has passed the line, and Game once its answers have", () => {
-    expect(stageInView(tops({ horn: 128, game: 1500 }), 160)).toBe("horn");
-    expect(stageInView(tops({ horn: -1200, game: 144 }), 160)).toBe("game");
-    expect(stageInView(tops({ horn: -4000, game: -2600 }), 160)).toBe("game");
+describe("stepFromHash", () => {
+  it("reads Horn and Game from the address, and takes anything else as Draft", () => {
+    expect(stepFromHash(`#${STAGE_ID.horn}`)).toBe("horn");
+    expect(stepFromHash(`#${STAGE_ID.game}`)).toBe("game");
+    expect(["", "#", `#${STAGE_ID.draft}`, "#picks-title"].map(stepFromHash)).toEqual(["draft", "draft", "draft", "draft"]);
   });
 });

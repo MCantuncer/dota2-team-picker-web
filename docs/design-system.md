@@ -363,20 +363,27 @@ Your Game (`components/game-story-panel.tsx`, `components/player-view.tsx`) is t
 ## Night Rail
 
 The Night Rail (`components/night-rail.tsx`, stages in `lib/night-stages.ts`) is the Draft page's story line: the
-four stages of one night of Dota as steps in a bar that stays under the top bar.
+four stages of one night of Dota as steps in a bar that stays under the top bar. It is also how the page stays
+short: each step is a screen of its own.
 
 - **Stages**, in order: Draft, Horn, Game, Review. Each step is a 28px square marker (`rounded-md`, 24px below 768px)
   with its number, the stage's name (`text-sm`, semibold) and a status line under it (`text-xs`, muted): `4 of 10 In`,
   First 10 Minutes, Items, Fights, Skills, After the Game. Below 768px the status line is for screen readers only.
-- **States.** The stage being read has the copper marker and its name in `fg`. A stage that is behind the player and
-  not being read shows a copper tick on `raised`. A stage that is not open yet is dimmed (`opacity-45`) and is a link
+- **States.** The step on screen has the copper marker and its name in `fg`. A stage that is behind the player and
+  not on screen shows a copper tick on `raised`. A stage that is not open yet is dimmed (`opacity-45`) and is a link
   that goes nowhere (`aria-disabled`). The 2px line between two steps turns copper once the first is behind and the
   next is open, so the rail fills as the night goes on.
 - **What opens a stage** comes from the draft, never from a click: Draft is done at ten heroes; Horn and Game open
   with the game guide; Review opens when the game's result is saved, shows Won or Lost, and leads to the report.
-- **A click moves, it never swaps the page.** Draft, Horn and Game are parts of the same page (`STAGE_ID`): the page
-  scrolls there (at once under reduced motion), the part takes the keyboard, and its step lights as it is read.
-  Each part keeps a `scroll-mt` that clears the top bar and the rail.
+- **A step is a screen, not a place far down the page** (Views and Folds, Can 2026-11-28). Draft, Horn and Game are
+  views of the Draft page and one is on screen at a time: Draft is the board, or the Game On Stage once ten heroes are
+  in; Horn is Your Game's first 10 minutes; Game is its four answers. A click swaps the view, starts it at the top and
+  puts the keyboard on it (`STAGE_ID`). The address names the step (`#stage-horn`, `#stage-game`), so Back, a reload
+  and a link keep it; when the guide goes (a hero taken out, a new draft) the address goes back to Draft.
+- **The way on.** A step that has a next one ends with Next Step (`NextStep`): one wide control with the next step's
+  number, name and status in the rail's own words (`Horn: First 10 Minutes`). A page never just ends.
+- **What is kept between steps.** The seat picked in Your Game and the answer picked on Game stay as they were. The
+  keys I, G, S and M open their answer from Horn too.
 - The bar is `sticky top-16`, 64px tall (52px below 768px), `bg-bg` with a `line` border under it, one layer under
   the top bar. Anything else that sticks or pops up on Draft stays clear of both bars.
 - The board tells the rail how far the night is (`useNightReport`); the rail is drawn outside the page column, so it
@@ -399,10 +406,14 @@ tenth hero opens it by itself: the picking tools step aside and the page opens a
 - **Buttons:** Edit Draft (Show Draft for a party member who cannot change the board), New Draft and the page tour.
   While Watch Dota shares the screen, its state and Stop come first. Start Game and In Game sit under the Stage for
   a signed-in player.
-- **Edit Draft** brings the whole board back as it was; a copper Back to the Game is then the first button of the
-  board's row. Taking a hero out ends the scene, and the next tenth hero opens it again.
+- **Game On is the Draft step of the night** (see Night Rail): the Stage is the whole step, about one screen, and it
+  ends with Next Step to Horn. Your Game is not under it: it is the Horn and Game steps, each opening with its own
+  page title (Your Game), the page tour and the five seats.
+- **Edit Draft** brings the whole board back as it was, without the guide under it; a copper Back to the Game is then
+  the first button of the board's row, and opening Horn or Game on the rail ends the editing too. Taking a hero out
+  ends the scene, and the next tenth hero opens it again.
 - The change moves the page to its top and puts the keyboard on the Stage; a page that loads with a full board opens
-  on Game On without moving. Your Game, After the Game and the check-in are the same in both scenes.
+  on Game On without moving. After the Game and the check-in sit under every step.
 
 ## Page Tour
 

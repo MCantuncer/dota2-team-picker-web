@@ -111,6 +111,11 @@ export const TOURS: Record<TourId, TourStep[]> = {
       tip: (verb) => `${verb} it to bring the board back and change a hero.`,
     },
     {
+      target: "night-rail",
+      title: "Your Night",
+      tip: (verb) => `${verb} a step to open it. Horn and Game open when all 10 heroes are in.`,
+    },
+    {
       target: "your-game-seats",
       title: "Your Game",
       tip: (verb) => `${verb} a teammate's seat to see their plan.`,

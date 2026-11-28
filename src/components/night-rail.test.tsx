@@ -1,7 +1,7 @@
 import { act, render, renderHook, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { STAGE_ID } from "@/lib/night-stages";
-import { NightRail, useNightReport } from "./night-rail";
+import { NextStep, NightRail, useNightReport, useNightStep } from "./night-rail";
 
 type Result = { draftId: string; won: boolean } | null;
 const tell = (picked: number, guide: boolean, result: Result = null) => renderHook(() => useNightReport(picked, guide, result));
@@ -9,6 +9,7 @@ const steps = () => within(screen.getByRole("navigation", { name: "Your Night" }
 
 afterEach(() => {
   document.body.innerHTML = "";
+  window.history.replaceState(null, "", window.location.pathname);
   vi.restoreAllMocks();
 });
 
@@ -47,46 +48,76 @@ describe("NightRail", () => {
     expect(screen.getByRole("link", { name: "Draft 0 of 10 In" })).toBeInTheDocument();
   });
 
-  it("moves to a stage's part of the page on a click and puts the keyboard there", () => {
-    const part = document.createElement("section");
-    part.id = STAGE_ID.horn;
-    part.tabIndex = -1;
-    part.scrollIntoView = vi.fn();
-    document.body.append(part);
+  it("opens a step on a click: the address names it and the rail lights it", () => {
     render(<NightRail />);
     tell(10, true);
+    expect(screen.getByRole("link", { name: "Draft 10 of 10 In" })).toHaveAttribute("aria-current", "step");
     act(() => screen.getByRole("link", { name: "Horn First 10 Minutes" }).click());
-    expect(part.scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+    expect(window.location.hash).toBe(`#${STAGE_ID.horn}`);
+    expect(screen.getByRole("link", { name: "Horn First 10 Minutes" })).toHaveAttribute("aria-current", "step");
+    expect(screen.getByRole("link", { name: "Draft 10 of 10 In" })).not.toHaveAttribute("aria-current");
+    act(() => screen.getByRole("link", { name: "Draft 10 of 10 In" }).click());
+    expect(window.location.hash).toBe("");
+    expect(screen.getByRole("link", { name: "Draft 10 of 10 In" })).toHaveAttribute("aria-current", "step");
+  });
+
+  it("follows the address when the browser goes back", () => {
+    render(<NightRail />);
+    tell(10, true);
+    act(() => screen.getByRole("link", { name: "Game Items, Fights, Skills" }).click());
+    act(() => {
+      window.history.replaceState(null, "", window.location.pathname);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(screen.getByRole("link", { name: "Draft 10 of 10 In" })).toHaveAttribute("aria-current", "step");
+  });
+
+  it("goes back to the top of a step that is open already, with the keyboard on it", () => {
+    const part = document.createElement("div");
+    part.id = STAGE_ID.draft;
+    part.tabIndex = -1;
+    document.body.append(part);
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    render(<NightRail />);
+    tell(4, false);
+    act(() => screen.getByRole("link", { name: "Draft 4 of 10 In" }).click());
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
     expect(part).toHaveFocus();
   });
 
-  it("lights the stage being read as the page scrolls", () => {
-    const part = document.createElement("section");
-    part.id = STAGE_ID.horn;
-    let top = 900;
-    part.getBoundingClientRect = () => ({ top }) as DOMRect; // Only the top is read.
-    document.body.append(part);
+  it("shows only Draft while there is no guide, whatever the address says", () => {
+    window.history.replaceState(null, "", `#${STAGE_ID.horn}`);
     render(<NightRail />);
-    tell(10, true);
-    expect(screen.getByRole("link", { name: "Draft 10 of 10 In" })).toHaveAttribute("aria-current", "step");
-    top = 128;
-    act(() => void window.dispatchEvent(new Event("scroll")));
-    expect(screen.getByRole("link", { name: "Horn First 10 Minutes" })).toHaveAttribute("aria-current", "step");
-    expect(screen.getByRole("link", { name: "Draft 10 of 10 In" })).not.toHaveAttribute("aria-current");
+    tell(6, false);
+    expect(screen.getByRole("link", { name: "Draft 6 of 10 In" })).toHaveAttribute("aria-current", "step");
   });
+});
 
-  it("lights the last part on screen at the foot of the page, where it cannot rise to the top", () => {
-    const part = document.createElement("div");
-    part.id = STAGE_ID.game;
-    part.getBoundingClientRect = () => ({ top: 400 }) as DOMRect; // Only the top is read.
-    document.body.append(part);
-    render(<NightRail />);
+describe("useNightStep", () => {
+  it("gives the step in the address once the guide is there, and Draft again when the guide goes", () => {
+    window.history.replaceState(null, "", `#${STAGE_ID.game}`);
+    const board = renderHook(({ guide }) => useNightStep(guide), { initialProps: { guide: false } });
+    expect(board.result.current).toBe("draft");
+    // A reload on a step keeps it: the saved draft arrives after the first draw.
+    board.rerender({ guide: true });
+    expect(board.result.current).toBe("game");
+    expect(window.location.hash).toBe(`#${STAGE_ID.game}`);
+    // A hero is taken out: the next finished draft opens on the Draft step.
+    board.rerender({ guide: false });
+    expect(window.location.hash).toBe("");
+    board.rerender({ guide: true });
+    expect(board.result.current).toBe("draft");
+  });
+});
+
+describe("NextStep", () => {
+  it("names the next step with the rail's own words and opens it", () => {
+    render(<NextStep to="horn" />);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
     tell(10, true);
-    expect(screen.getByRole("link", { name: "Draft 10 of 10 In" })).toHaveAttribute("aria-current", "step");
-    // A page 2,000px tall, scrolled to its end.
-    vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(2000);
-    vi.spyOn(window, "scrollY", "get").mockReturnValue(2000 - window.innerHeight);
-    act(() => void window.dispatchEvent(new Event("scroll")));
-    expect(screen.getByRole("link", { name: "Game Items, Fights, Skills" })).toHaveAttribute("aria-current", "step");
+    const next = screen.getByRole("link", { name: "Next Horn: First 10 Minutes" });
+    expect(next).toHaveAttribute("href", `#${STAGE_ID.horn}`);
+    act(() => next.click());
+    expect(window.location.hash).toBe(`#${STAGE_ID.horn}`);
   });
 });

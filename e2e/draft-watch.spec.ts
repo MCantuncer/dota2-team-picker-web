@@ -52,6 +52,8 @@ test("Watch Dota reads the enemy's last pick at strategy time, and the Game Stor
   const ally = page.getByLabel("My team pick, e.g. cm5");
   await ally.fill("snap");
   await ally.press("Enter");
+  // The tenth hero opens the Game On Stage; the answers are the Game step of the night.
+  await page.getByRole("navigation", { name: "Your Night" }).getByRole("link", { name: /^Game / }).click();
   await plan.getByRole("tab", { name: "Game Story" }).click();
   await expect(plan.getByRole("heading", { name: "The Team" })).toBeVisible();
 });
