@@ -9,11 +9,16 @@ import { itemArt, StoryTimeline } from "./story-timeline";
 import { ThreatPlanPanel } from "./threat-plan-panel";
 import { ItemCardProvider } from "./item-card";
 import type { DraftThreat } from "@/lib/engine/threat-plan";
-import { STAGE_ID } from "@/lib/night-stages";
+import { STAGE_ID, type NightStep } from "@/lib/night-stages";
 import { afterLane } from "@/lib/story-axis";
 
 export interface GameStoryPanelProps {
   plan: GamePlan;
+  /**
+   * The step of the night on screen: Horn shows the first 10 minutes, Game the four answers. Null while the Draft
+   * step is up: the guide stays in the page but hidden, so the seat and the answer picked are kept between steps.
+   */
+  step: Exclude<NightStep, "draft"> | null;
   heroName: (id: number) => string;
   /** Wide hero portraits (16:9) by hero id; heroes without one show their name only. */
   icons: Record<number, string>;
@@ -21,7 +26,7 @@ export interface GameStoryPanelProps {
   playerNames: (string | null)[];
   /** The viewer's position: their hero's tab comes first and starts open. */
   myPosition?: number;
-  /** Shown beside the heading, such as a button to send the plan. */
+  /** Shown beside the heading, such as the page's tour. */
   action?: ReactNode;
   /** Each hero's abilities, for the skill order icons. */
   abilities?: Snapshot["heroAbilities"];
@@ -38,12 +43,13 @@ export interface GameStoryPanelProps {
 }
 
 /**
- * Your Game, for a finished draft: the viewer's own hero first (Can 2026-11-03), and three answer tabs (Can's go
- * on the Your Game mockup, 2026-11-12). Game Story holds how we win and the team's part: the game as a minute
+ * Your Game, for a finished draft, as the Horn and Game steps of the night (one on screen at a time, picked on the
+ * Night Rail): the viewer's own hero first (Can 2026-11-03), then the first 10 minutes on Horn, or the answer tabs
+ * on Game (Can's go on the Your Game mockup, 2026-11-12). Game Story holds how we win and the team's part: the game as a minute
  * line with both teams' key items, the game plans against the enemies who decide it, and the danger heroes. It
  * is on that tab alone, so the other tabs do not repeat it.
  */
-export function GameStoryPanel({ plan, heroName, icons, playerNames, myPosition, action, abilities, items, neutrals, skillBuilds, threats = [], similar }: GameStoryPanelProps) {
+export function GameStoryPanel({ plan, step, heroName, icons, playerNames, myPosition, action, abilities, items, neutrals, skillBuilds, threats = [], similar }: GameStoryPanelProps) {
   // The Story names heroes, so its art is found by name among this draft's heroes (names are unique in Dota).
   const heroIds = [...plan.players.map((p) => p.heroId), ...plan.lanes.flatMap((l) => [...l.ours, ...l.theirs])];
   const heroIcons = Object.fromEntries(heroIds.flatMap((id) => (icons[id] ? [[heroName(id), icons[id]]] : [])));
@@ -91,13 +97,14 @@ export function GameStoryPanel({ plan, heroName, icons, playerNames, myPosition,
   return (
     // Every item icon in here opens its card next to itself (item-card.tsx).
     <ItemCardProvider items={items} neutrals={neutrals}>
-      <section id={STAGE_ID.horn} tabIndex={-1} aria-label="Your Game" className="flex scroll-mt-29 flex-col gap-6 border-t border-line pt-6 outline-none md:scroll-mt-32">
+      <section id={step ? STAGE_ID[step] : undefined} tabIndex={-1} aria-label="Your Game" hidden={!step} className="flex flex-col gap-6 outline-none">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="section-title">Your Game</h2>
+          <h1 className="text-xl leading-8 font-semibold tracking-tight text-fg">Your Game</h1>
           {action}
         </div>
 
         <PlayerView
+          step={step ?? "horn"}
           players={plan.players}
           heroName={heroName}
           icons={icons}

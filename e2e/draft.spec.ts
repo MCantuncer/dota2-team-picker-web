@@ -315,8 +315,20 @@ test("the draft screen shows the game plan once both teams are in", async ({ pag
     await enemy.press("Enter");
   }
 
+  // Ten heroes open the Game On Stage. Your Game is the next two steps of the night, each a screen of its own.
+  await expect(page.getByRole("heading", { level: 1, name: /^Game On: / })).toBeVisible();
   const plan = page.getByRole("region", { name: "Your Game" });
+  await expect(plan).toHaveCount(0);
+  await page.getByRole("link", { name: "Next Horn: First 10 Minutes" }).click();
+  await expect(plan).toBeFocused();
   await expect(plan.getByRole("tab", { name: /Carry|Mid|Offlane|Soft Support|Hard Support/ })).toHaveCount(5);
+  await expect(plan.getByRole("region", { name: "First 10 Minutes" })).toBeVisible();
+  await expect(plan.getByRole("tab", { name: "Item Build" })).toHaveCount(0);
+  await expectAccessible(page);
+
+  await plan.getByRole("link", { name: "Next Game: Items, Fights, Skills" }).click();
+  await expect(plan.getByRole("tab", { name: "Item Build" })).toHaveAttribute("aria-selected", "true");
+  await expect(plan.getByRole("region", { name: "First 10 Minutes" })).toHaveCount(0);
   // The team's story is on the Game Story tab alone; G opens it while focus is inside Your Game.
   await plan.getByRole("tab", { name: "Item Build" }).focus();
   await page.keyboard.press("g");
@@ -325,7 +337,7 @@ test("the draft screen shows the game plan once both teams are in", async ({ pag
   await expectAccessible(page);
 });
 
-test("the Night Rail follows the draft and a step moves to its part of the page", async ({ page }) => {
+test("the Night Rail follows the draft and a step opens as a screen of its own", async ({ page }) => {
   await page.goto("/draft");
   const ally = page.getByLabel("My team pick, e.g. cm5");
   await expect(ally).toBeVisible();
@@ -346,14 +358,32 @@ test("the Night Rail follows the draft and a step moves to its part of the page"
   }
   await expect(step("Draft 10 of 10 In")).toBeVisible();
 
-  // Horn and Game open with the game guide; a click moves there, lights the step and puts the keyboard there.
+  // Horn and Game open with the game guide. A click swaps the page to that step, lights it and puts the keyboard there.
+  const stage = page.getByRole("heading", { level: 1, name: /^Game On: / });
+  const guide = page.getByRole("region", { name: "Your Game" });
+  await expect(stage).toBeVisible();
+  await expect(guide).toHaveCount(0);
   await step("Horn First 10 Minutes").click();
   await expect(step("Horn First 10 Minutes")).toHaveAttribute("aria-current", "step");
-  await expect(page.getByRole("region", { name: "Your Game" })).toBeFocused();
-  await expect(page.getByRole("heading", { name: "Your Game" })).toBeInViewport();
+  await expect(page).toHaveURL(/#stage-horn$/);
+  await expect(guide).toBeFocused();
+  await expect(guide.getByRole("region", { name: "First 10 Minutes" })).toBeVisible();
+  await expect(stage).toHaveCount(0);
   await step("Game Items, Fights, Skills").click();
   await expect(step("Game Items, Fights, Skills")).toHaveAttribute("aria-current", "step");
-  await expect(page.getByRole("tab", { name: "Item Build" })).toBeInViewport();
+  await expect(guide.getByRole("tab", { name: "Item Build" })).toBeVisible();
+  await expect(guide.getByRole("region", { name: "First 10 Minutes" })).toHaveCount(0);
+  // Back goes to the step before, and Draft brings the Stage back.
+  await page.goBack();
+  await expect(step("Horn First 10 Minutes")).toHaveAttribute("aria-current", "step");
+  await expect(guide.getByRole("region", { name: "First 10 Minutes" })).toBeVisible();
+  await step("Draft 10 of 10 In").click();
+  await expect(stage).toBeVisible();
+  await expect(guide).toHaveCount(0);
+  // Taking a hero out closes Horn and Game again.
+  await page.getByRole("button", { name: "Edit Draft" }).click();
+  await page.getByRole("button", { name: "Remove Lich" }).click();
+  await expect(step("Horn First 10 Minutes")).toHaveAttribute("aria-disabled", "true");
   // Review stays closed until the game's result is saved.
   await expect(step("Review After the Game")).toHaveAttribute("aria-disabled", "true");
 });
