@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Icon } from "@/components/icon";
 import { PageStage } from "@/components/page-stage";
 import { RankRow, type RankChoice } from "@/components/rank-row";
 import { SponsorBand } from "@/components/sponsor-band";
@@ -16,6 +17,7 @@ import { MapBoards, PickWinMap } from "./meta-map";
 import { MoverRows, moverScale } from "./meta-movers";
 import { MetaGlance, RoleItems } from "./meta-role-board";
 import { RoleLeaders, RoleTabs, SectionHead } from "./meta-role-leaders";
+import { closeMetaHero, META_VIEWS, openMetaHero, showMetaView, useMetaScreen, type MetaView } from "./meta-view";
 
 /** What the Meta page needs of a hero. */
 export interface MetaHero {
@@ -30,6 +32,24 @@ const ROLE_BUILDERS = ["Carries", "Mids", "Offlaners", "Soft Supports", "Hard Su
 
 /** Movers shown per side. */
 const MOVERS = 6;
+
+/** The views by name, as the switch and the hero card's Back button say them. */
+const VIEW_NAMES: Record<MetaView, string> = { leaders: "Leaders", movers: "Movers", map: "Map", items: "New Items", heroes: "Every Hero" };
+/** On a phone five labels share one row, so the two long ones drop a word. */
+const VIEW_LABELS: Record<MetaView, ReactNode> = {
+  ...VIEW_NAMES,
+  items: (
+    <>
+      <span className="max-sm:hidden">New </span>Items
+    </>
+  ),
+  heroes: (
+    <>
+      <span className="max-sm:hidden">Every Hero</span>
+      <span className="sm:hidden">Heroes</span>
+    </>
+  ),
+};
 
 export function Panel({ title, note, facts, finding, actions, small, children }: { title: string; note?: string; facts?: string; finding?: string | null; actions?: ReactNode; small?: boolean; children: ReactNode }) {
   return (
@@ -58,7 +78,10 @@ export interface MetaRelease {
   reach: string;
 }
 
-/** The Meta page: its opening finding, filters and charts. Everything follows the rank and role filters. */
+/**
+ * The Meta page: its opening finding, filters and charts. Everything follows the rank and role filters. Under them
+ * one view shows at a time, and a picked hero's card opens as a screen of its own with a way back.
+ */
 export function MetaBoard({ meta, heroes, art, release }: { meta: MetaFile; heroes: MetaHero[]; art: ItemArt; release: MetaRelease }) {
   const [slice, setSlice] = useState<RankSlice>(0);
   const [role, setRole] = useState(0);
@@ -81,21 +104,40 @@ export function MetaBoard({ meta, heroes, art, release }: { meta: MetaFile; hero
     [meta, lead, role],
   );
   const scale = moverScale([...moved.up, ...moved.down], measure);
-  // The hero card opens on the best win rate among heroes picked in at least 1% of games, until one is picked.
-  const [picked, setPicked] = useState<number | null>(null);
-  const card = useRef<HTMLDivElement>(null);
-  const fallback = [...rates].filter((r) => r.pick >= 1).sort((a, b) => b.win - a.win)[0] ?? rates[0];
-  const rate = rates.find((r) => r.id === picked) ?? fallback;
-  const selected = rate?.id ?? null;
-  const byRank = useMemo(
-    () => RANK_GROUPS.map((g) => (selected === null ? undefined : heroRates(meta, g.slice).find((r) => r.id === selected))),
-    [meta, selected],
-  );
+  // One view under the filters, or the card of the hero picked on it: any hero with enough games at this rank.
+  const screen = useMetaScreen();
+  const hasItems = Boolean(meta.extras && meta.extras.newItems.length > 0);
+  const views = META_VIEWS.filter((v) => v !== "items" || hasItems);
+  const view = views.includes(screen.view) ? screen.view : "leaders";
+  const rate = screen.hero === null ? undefined : all.find((r) => r.id === screen.hero);
+  const openId = rate?.id ?? null;
+  // The hero last opened stays marked on the map and in the table, so the place it was picked is easy to find again.
+  const [last, setLast] = useState<number | null>(null);
+  const selected = openId ?? last;
+  const byRank = RANK_GROUPS.map((g) => (openId === null ? undefined : heroRates(meta, g.slice).find((r) => r.id === openId)));
+  const heroScreen = useRef<HTMLDivElement>(null);
+  const backButton = useRef<HTMLButtonElement>(null);
+  const viewSwitch = useRef<HTMLDivElement>(null);
+  /** How far down the view was when a hero was picked on it, to come back to the same place. */
+  const leftAt = useRef<number | null>(null);
   const select = (id: number) => {
-    setPicked(id);
-    // Bring the card into view when it is off screen, as on the map or a long list.
-    requestAnimationFrame(() => card.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+    if (!all.some((r) => r.id === id)) return;
+    if (leftAt.current === null) leftAt.current = window.scrollY;
+    setLast(id);
+    openMetaHero(id);
   };
+  useEffect(() => {
+    // A card opened by a link or by Forward is left where the browser put it.
+    if (leftAt.current === null) return;
+    if (openId !== null) {
+      heroScreen.current?.scrollIntoView({ block: "start" });
+      backButton.current?.focus({ preventScroll: true });
+      return;
+    }
+    window.scrollTo({ top: leftAt.current });
+    leftAt.current = null;
+    viewSwitch.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+  }, [openId]);
   const before = previousPatch(meta.patch.name);
   const oldPatch = before ?? "Before";
   const games = sliceGames(meta, slice);
@@ -155,98 +197,12 @@ export function MetaBoard({ meta, heroes, art, release }: { meta: MetaFile; hero
         </div>
       </div>
 
-      {lead && (
-        <RoleLeaders
-          role={role}
-          pool={lead.pool.length}
-          leaders={lead.leaders}
-          dark={lead.dark}
-          highs={highs}
-          days={meta.days}
-          oldPatch={oldPatch}
-          extras={meta.extras}
-          art={art}
-          heroes={byId}
-          onSelect={select}
-        />
-      )}
-
-      {glance && (
-        <section className="grid gap-[18px]">
-          <SectionHead
-            title="The Meta at a Glance"
-            facts="Top four of each role by wins above even"
-            finding={glanceTitle(tops.map((t) => t.rate), before)}
-            note="Pick a role for its leaders, builds and counters."
-          />
-          <MetaGlance roles={glance} heroes={byId} onRole={setRole} onSelect={select} />
-        </section>
-      )}
-
-      <section className="grid gap-[18px]">
-        <SectionHead
-          title="Winners and Losers"
-          facts={`${measure === "win" ? "Win" : "Pick"} rate, ${role ? POSITION_NAMES[role - 1] : "every role"}, last week of ${oldPatch} to ${meta.patch.name} so far`}
-          finding={moversTitle(moved.up[0], moved.down[0], measure, heroName)}
-        >
-          {measureSwitch}
-        </SectionHead>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Panel title="Rising" small>
-            <MoverRows rows={moved.up} measure={measure} rising heroes={byId} max={scale} onSelect={select} />
-          </Panel>
-          <Panel title="Falling" small>
-            <MoverRows rows={moved.down} measure={measure} rising={false} heroes={byId} max={scale} onSelect={select} />
-          </Panel>
-        </div>
-      </section>
-
-      {role > 0 && items && items.items.length > 0 && (
-        <section className="grid gap-[18px]">
-          <SectionHead
-            title={`What ${ROLE_BUILDERS[role - 1]} Build`}
-            facts={`${items.games.toLocaleString("en-US")} ${POSITION_NAMES[role - 1]} games of ${meta.patch.name}, bars run to 50%`}
-            finding={roleItemsTitle(items.items[0] && { name: art[items.items[0].id]?.name ?? "Item", share: items.items[0].share }, role)}
-          />
-          <RoleItems items={items.items} art={art} />
-        </section>
-      )}
-
-      <Panel title="Meta Map" note={mapNote}>
-        {rates.length === 0 ? (
-          <p className="text-muted">Too few games at this rank and role yet.</p>
-        ) : (
-          <>
-            <div className="max-sm:hidden">
-              <PickWinMap rates={rates} bans={bans} heroes={byId} selected={selected} onSelect={select} />
-            </div>
-            <div className="sm:hidden">
-              <MapBoards rates={rates} heroes={byId} selected={selected} onSelect={select} />
-            </div>
-          </>
-        )}
-      </Panel>
-
-      <SponsorBand sponsor={sponsorFor("meta")} />
-
-      {meta.extras && meta.extras.newItems.length > 0 && (
-        <Panel
-          title={`New Items in ${meta.patch.name}`}
-          facts={`Every rank and role, ${meta.extras.buildGames.toLocaleString("en-US")} games so far, with each item's top heroes`}
-          finding={newItemsTitle(meta.extras.newItems.flatMap((n) => (art[n.id] ? [{ name: art[n.id]!.name, games: n.games }] : [])))}
-        >
-          <NewItems extras={meta.extras} art={art} heroes={byId} onSelect={select} />
-        </Panel>
-      )}
-
-      {rates.length > 0 && (
-        <Panel title="Every Hero" note={`${mapNote}. Pick one to see its numbers.`} actions={<ListKey />}>
-          <HeroList rates={rates} heroes={byId} selected={selected} onSelect={select} />
-        </Panel>
-      )}
-
-      {rate && byId.get(rate.id) && (
-        <div ref={card} className="scroll-mt-24">
+      {rate ? (
+        <div ref={heroScreen} className="grid scroll-mt-24 gap-5">
+          <button ref={backButton} type="button" className="btn btn-secondary btn-sm justify-self-start" onClick={closeMetaHero}>
+            <Icon name="chevronLeft" />
+            Back to {VIEW_NAMES[view]}
+          </button>
           <HeroCard
             hero={byId.get(rate.id)!}
             rate={rate}
@@ -257,13 +213,127 @@ export function MetaBoard({ meta, heroes, art, release }: { meta: MetaFile; hero
             oldPatch={oldPatch}
             patch={meta.patch.name}
             extras={meta.extras}
-            role={role}
+            // A hero opened from another role's list shows its numbers for every role.
+            role={rate.roles.includes(role) ? role : 0}
             art={art}
             heroes={byId}
             onSelect={select}
           />
         </div>
+      ) : (
+        <div className="grid gap-6">
+          <div
+            ref={viewSwitch}
+            role="group"
+            aria-label="Show"
+            className="lane-seg justify-self-start max-sm:flex max-sm:justify-self-stretch max-sm:[&>button]:flex-1 max-sm:[&>button]:px-1.5 max-[379px]:[&>button]:px-1"
+          >
+            {views.map((v) => (
+              <button key={v} type="button" aria-pressed={v === view} onClick={() => showMetaView(v)}>
+                {VIEW_LABELS[v]}
+              </button>
+            ))}
+          </div>
+
+          {view === "leaders" && (
+            <div className="grid gap-8">
+              {lead && (
+                <RoleLeaders
+                  role={role}
+                  pool={lead.pool.length}
+                  leaders={lead.leaders}
+                  dark={lead.dark}
+                  highs={highs}
+                  days={meta.days}
+                  oldPatch={oldPatch}
+                  extras={meta.extras}
+                  art={art}
+                  heroes={byId}
+                  onSelect={select}
+                />
+              )}
+
+              {glance && (
+                <section className="grid gap-[18px]">
+                  <SectionHead
+                    title="The Meta at a Glance"
+                    facts="Top four of each role by wins above even"
+                    finding={glanceTitle(tops.map((t) => t.rate), before)}
+                    note="Pick a role for its leaders, builds and counters."
+                  />
+                  <MetaGlance roles={glance} heroes={byId} onRole={setRole} onSelect={select} />
+                </section>
+              )}
+
+              {role > 0 && items && items.items.length > 0 && (
+                <section className="grid gap-[18px]">
+                  <SectionHead
+                    title={`What ${ROLE_BUILDERS[role - 1]} Build`}
+                    facts={`${items.games.toLocaleString("en-US")} ${POSITION_NAMES[role - 1]} games of ${meta.patch.name}, bars run to 50%`}
+                    finding={roleItemsTitle(items.items[0] && { name: art[items.items[0].id]?.name ?? "Item", share: items.items[0].share }, role)}
+                  />
+                  <RoleItems items={items.items} art={art} />
+                </section>
+              )}
+            </div>
+          )}
+
+          {view === "movers" && (
+            <section className="grid gap-[18px]">
+              <SectionHead
+                title="Winners and Losers"
+                facts={`${measure === "win" ? "Win" : "Pick"} rate, ${role ? POSITION_NAMES[role - 1] : "every role"}, last week of ${oldPatch} to ${meta.patch.name} so far`}
+                finding={moversTitle(moved.up[0], moved.down[0], measure, heroName)}
+              >
+                {measureSwitch}
+              </SectionHead>
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Panel title="Rising" small>
+                  <MoverRows rows={moved.up} measure={measure} rising heroes={byId} max={scale} onSelect={select} />
+                </Panel>
+                <Panel title="Falling" small>
+                  <MoverRows rows={moved.down} measure={measure} rising={false} heroes={byId} max={scale} onSelect={select} />
+                </Panel>
+              </div>
+            </section>
+          )}
+
+          {view === "map" && (
+            <Panel title="Meta Map" note={mapNote}>
+              {rates.length === 0 ? (
+                <p className="text-muted">Too few games at this rank and role yet.</p>
+              ) : (
+                <>
+                  <div className="max-sm:hidden">
+                    <PickWinMap rates={rates} bans={bans} heroes={byId} selected={selected} onSelect={select} />
+                  </div>
+                  <div className="sm:hidden">
+                    <MapBoards rates={rates} heroes={byId} selected={selected} onSelect={select} />
+                  </div>
+                </>
+              )}
+            </Panel>
+          )}
+
+          {view === "items" && meta.extras && (
+            <Panel
+              title={`New Items in ${meta.patch.name}`}
+              facts={`Every rank and role, ${meta.extras.buildGames.toLocaleString("en-US")} games so far, with each item's top heroes`}
+              finding={newItemsTitle(meta.extras.newItems.flatMap((n) => (art[n.id] ? [{ name: art[n.id]!.name, games: n.games }] : [])))}
+            >
+              <NewItems extras={meta.extras} art={art} heroes={byId} onSelect={select} />
+            </Panel>
+          )}
+
+          {view === "heroes" && (
+            <Panel title="Every Hero" note={`${mapNote}. Pick one to see its numbers.`} actions={rates.length > 0 ? <ListKey /> : undefined}>
+              {rates.length === 0 ? <p className="text-muted">Too few games at this rank and role yet.</p> : <HeroList rates={rates} heroes={byId} selected={selected} onSelect={select} />}
+            </Panel>
+          )}
+        </div>
       )}
+
+      <SponsorBand sponsor={sponsorFor("meta")} />
     </div>
   );
 }
