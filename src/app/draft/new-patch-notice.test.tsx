@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { NewPatchNotice } from "./new-patch-notice";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { NewPatchNotice, PATCH_NOTICE_ID, PatchChip } from "./new-patch-notice";
 
 describe("NewPatchNotice", () => {
   it("names the patch and its day, the patch games, and the share of pick data from it", () => {
@@ -41,5 +41,27 @@ describe("NewPatchNotice", () => {
     expect(
       screen.getByRole("meter", { name: "Pick data from 7.42" }),
     ).toHaveAttribute("aria-valuenow", "67");
+  });
+});
+
+describe("PatchChip", () => {
+  const notice = { name: "7.42", day: 9, patchGames: 997075, share: 0.67, release: { name: "7.42a", day: 3 } };
+
+  it("says the newest patch and its day, and opens the notice it names", () => {
+    const onToggle = vi.fn();
+    const { rerender } = render(<PatchChip notice={notice} isOpen={false} onToggle={onToggle} />);
+    const chip = screen.getByRole("button", { name: "New Patch 7.42a Day 3" });
+    expect(chip).toHaveAttribute("aria-expanded", "false");
+    expect(chip).toHaveAttribute("aria-controls", PATCH_NOTICE_ID);
+    fireEvent.click(chip);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    rerender(
+      <>
+        <PatchChip notice={notice} isOpen onToggle={onToggle} />
+        <NewPatchNotice notice={notice} />
+      </>,
+    );
+    expect(chip).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("region", { name: "New Patch 7.42a" })).toHaveAttribute("id", PATCH_NOTICE_ID);
   });
 });
