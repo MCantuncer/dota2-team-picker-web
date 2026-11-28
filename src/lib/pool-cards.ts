@@ -64,3 +64,12 @@ export function liveCards(rows: PoolCardRow[]): PoolCard[] {
     .filter((r) => POSITION_WORDS[r.position] !== undefined && (r.status === "open" || r.status === "snoozed"))
     .map((r) => ({ id: r.id, heroId: r.hero_id, position: r.position, question: r.question, reason: r.reason }));
 }
+
+/**
+ * When My Heroes makes its lists anew from the server: after the suggestions switch changes, and after a fill
+ * finishes. Never because a card was answered: the page already shows that answer, and a refresh that reads the
+ * tables while the answer is being saved would bring back half of it (the hero without its position, or neither).
+ */
+export function heroListsKey(suggestionsOff: boolean, fillDoneAt: string | null): string {
+  return `${suggestionsOff ? "off" : "on"}|${fillDoneAt ?? ""}`;
+}

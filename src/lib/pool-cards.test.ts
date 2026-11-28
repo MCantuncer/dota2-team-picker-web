@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueCard, isPoolCardHidden, liveCards, type PoolCardRow } from "./pool-cards";
+import { dueCard, heroListsKey, isPoolCardHidden, liveCards, type PoolCardRow } from "./pool-cards";
 
 const NOW = Date.parse("2026-11-03T12:00:00Z");
 const row = (over: Partial<PoolCardRow> = {}): PoolCardRow => ({
@@ -55,5 +55,18 @@ describe("liveCards", () => {
       row({ id: "c4", position: 0 }),
     ];
     expect(liveCards(rows).map((c) => c.id)).toEqual(["c1", "c2"]);
+  });
+});
+
+describe("heroListsKey", () => {
+  it("changes when the suggestions switch changes or a fill finishes", () => {
+    const key = heroListsKey(false, null);
+    expect(heroListsKey(true, null)).not.toBe(key);
+    expect(heroListsKey(false, "2026-11-28T10:00:00Z")).not.toBe(key);
+    expect(heroListsKey(false, "2026-11-29T10:00:00Z")).not.toBe(heroListsKey(false, "2026-11-28T10:00:00Z"));
+  });
+
+  it("stays the same while the switch and the fill do, whatever cards wait", () => {
+    expect(heroListsKey(false, "2026-11-28T10:00:00Z")).toBe(heroListsKey(false, "2026-11-28T10:00:00Z"));
   });
 });
