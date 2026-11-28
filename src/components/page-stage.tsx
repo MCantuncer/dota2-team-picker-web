@@ -12,6 +12,10 @@ interface PageStageProps {
   portrait?: string;
   /** A page whose finding names no hero puts its own figure in the hero's place. */
   figure?: ReactNode;
+  /** A figure that needs more room than a hero (two lines of heroes): a wider column, beside the text from `lg`. */
+  isWideFigure?: boolean;
+  /** Data that belongs to the finding, such as a bar, between the line and the buttons. */
+  detail?: ReactNode;
   /** The page's one main button, under the line. */
   actions?: ReactNode;
   /** A small button for the page's corner, such as the page tour. It gets its own column beside the name's line. */
@@ -25,7 +29,7 @@ interface PageStageProps {
  * hero the title names on the right. From `lg` the hero stands beside the text; below that there is no room, so it
  * fades behind the text. A page's own `figure` takes the hero's place from `md` and, being data, moves under the text below that.
  */
-export function PageStage({ name, facts, title, portrait, figure, actions, aside, children }: PageStageProps) {
+export function PageStage({ name, facts, title, portrait, figure, isWideFigure = false, detail, actions, aside, children }: PageStageProps) {
   const nameLine = (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">
       <span aria-hidden className="font-semibold text-fg">
@@ -38,7 +42,7 @@ export function PageStage({ name, facts, title, portrait, figure, actions, aside
     <section
       className={
         figure
-          ? "grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_20rem]"
+          ? `grid items-center gap-8 ${isWideFigure ? "lg:grid-cols-[minmax(0,1fr)_34rem] lg:gap-12" : "md:grid-cols-[minmax(0,1fr)_20rem]"}`
           : // Room for the hero only when there is one: a title that names no hero keeps no empty space.
             `relative isolate ${portrait ? "lg:min-h-44 lg:pr-80" : ""}`
       }
@@ -68,6 +72,7 @@ export function PageStage({ name, facts, title, portrait, figure, actions, aside
           <span className="sr-only">{/[?!.]$/.test(name) ? name : `${name}:`}</span> {title}
         </h1>
         {children && <p className="max-w-2xl text-base text-pretty text-muted">{children}</p>}
+        {detail}
         {actions && <div className="mt-2 flex flex-wrap gap-2">{actions}</div>}
       </div>
       {figure}

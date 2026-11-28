@@ -101,6 +101,16 @@ export const TOURS: Record<TourId, TourStep[]> = {
       movesOn: true,
     },
     {
+      target: "game-on-edge",
+      title: "Who Is Favored",
+      tip: () => "The finished draft's edge, and how much of it comes from win rates, matchups and synergy.",
+    },
+    {
+      target: "game-on-edit",
+      title: "Edit Draft",
+      tip: (verb) => `${verb} it to bring the board back and change a hero.`,
+    },
+    {
       target: "your-game-seats",
       title: "Your Game",
       tip: (verb) => `${verb} a teammate's seat to see their plan.`,
