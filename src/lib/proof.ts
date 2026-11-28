@@ -111,21 +111,58 @@ const COUNT = ["No", "One", "Two", "Three", "Four", "Five"];
  * ("Our Picks Lead the Best Simple Rule by 0.2 Points"). Null when ours or both of theirs are missing.
  */
 export function rivalsTitle(rivals: Record<Rival, Pick<Lift, "lift">>): string | null {
-  const others = [rivals.meta.lift, rivals.popular.lift].filter((l) => l !== null);
-  if (rivals.engine.lift === null || others.length === 0) return null;
-  const gap = Math.round((shownPoints(rivals.engine.lift) - Math.max(...others.map(shownPoints))) * 10) / 10;
+  const gap = rivalsGap(rivals);
+  if (gap === null) return null;
   if (gap === 0) return "Our Picks Are Level with the Best Simple Rule";
   return gap > 0
     ? `Our Picks Lead the Best Simple Rule by ${gap.toFixed(1)} Points`
     : `The Best Simple Rule Leads Our Picks by ${(-gap).toFixed(1)} Points`;
 }
 
+/** Our lift less the better simple rule's, in points as the rows show them. Null when ours or both of theirs are missing. */
+function rivalsGap(rivals: Record<Rival, Pick<Lift, "lift">>): number | null {
+  const others = [rivals.meta.lift, rivals.popular.lift].filter((l) => l !== null);
+  if (rivals.engine.lift === null || others.length === 0) return null;
+  return Math.round((shownPoints(rivals.engine.lift) - Math.max(...others.map(shownPoints))) * 10) / 10;
+}
+
+/**
+ * A panel's finding as its Finding Tile shows it: one number and what it counts ("+0.2", "Points Ahead of the Best
+ * Simple Rule"). It is the panel's title as a figure, from the same rule, so the tile and the title never disagree.
+ */
+export interface Finding {
+  number: string;
+  unit: string;
+}
+
+/** Against Simple Rules as a tile: how far our lift is from the better simple rule's, signed. */
+export function rivalsFinding(rivals: Record<Rival, Pick<Lift, "lift">>): Finding | null {
+  const gap = rivalsGap(rivals);
+  if (gap === null) return null;
+  const unit = gap === 0 ? "Level with the Best Simple Rule" : `Points ${gap > 0 ? "Ahead of" : "Behind"} the Best Simple Rule`;
+  return { number: signedPoints(gap / 100), unit };
+}
+
 /** Over Time's title: on how many of the days the gain was above zero ("A Gain on All 10 Days"). Null under two days. */
 export function runningTitle(running: Pick<Proof["running"][number], "lift">[]): string | null {
   if (running.length < 2) return null;
-  const up = running.filter((d) => shownPoints(d.lift) > 0).length;
+  const up = daysUp(running);
   if (up === 0) return `No Gain on Any of ${running.length} Days`;
   return up === running.length ? `A Gain on ${up === 2 ? "Both" : `All ${up}`} Days` : `A Gain on ${up} of ${running.length} Days`;
+}
+
+const daysUp = (running: Pick<Proof["running"][number], "lift">[]) => running.filter((d) => shownPoints(d.lift) > 0).length;
+
+/** Over Time as a tile: the days with a gain out of all days ("10 of 10"). Null under two days. */
+export function runningFinding(running: Pick<Proof["running"][number], "lift">[]): Finding | null {
+  if (running.length < 2) return null;
+  return { number: `${daysUp(running)} of ${running.length}`, unit: "Days with a Gain" };
+}
+
+/** How many of a set of groups have numbers, and in how many of those the gain is above zero. */
+function gains(lifts: Record<string, Pick<Lift, "lift">>): { known: number; up: number } {
+  const known = Object.values(lifts).flatMap((l) => (l.lift === null ? [] : [shownPoints(l.lift)]));
+  return { known: known.length, up: known.filter((l) => l > 0).length };
 }
 
 /**
@@ -134,16 +171,33 @@ export function runningTitle(running: Pick<Proof["running"][number], "lift">[]):
  */
 export function rankRoleTitle(byRank: Record<string, Pick<Lift, "lift">>, byRole: Record<string, Pick<Lift, "lift">>): string | null {
   const count = (lifts: Record<string, Pick<Lift, "lift">>, one: string) => {
-    const known = Object.values(lifts).flatMap((l) => (l.lift === null ? [] : [shownPoints(l.lift)]));
-    const up = known.filter((l) => l > 0).length;
-    const text = up === known.length ? `Every ${one}` : up === 0 ? `No ${one}` : `${COUNT[up] ?? up} of ${COUNT[known.length] ?? known.length} ${one}s`;
-    return { known: known.length, up, text };
+    const { known, up } = gains(lifts);
+    const text = up === known ? `Every ${one}` : up === 0 ? `No ${one}` : `${COUNT[up] ?? up} of ${COUNT[known] ?? known} ${one}s`;
+    return { known, up, text };
   };
   const ranks = count(byRank, "Rank");
   const roles = count(byRole, "Role");
   if (ranks.known < 2 || roles.known < 2) return null;
   if (ranks.up === 0 && roles.up === 0) return "No Gain in Any Rank or Role";
   return `A Gain in ${ranks.text} and in ${roles.text}`;
+}
+
+/**
+ * By Rank and Role as a tile: the roles with a gain out of the roles with numbers ("4 of 5"), and the ranks in its
+ * unit ("Roles with a Gain, and Every Rank"). Null unless two of each can be counted, as for the title.
+ */
+export function rankRoleFinding(byRank: Record<string, Pick<Lift, "lift">>, byRole: Record<string, Pick<Lift, "lift">>): Finding | null {
+  const ranks = gains(byRank);
+  const roles = gains(byRole);
+  if (ranks.known < 2 || roles.known < 2) return null;
+  const rankText = ranks.up === ranks.known ? "Every Rank" : ranks.up === 0 ? "No Rank" : `${ranks.up} of ${ranks.known} Ranks`;
+  return { number: `${roles.up} of ${roles.known}`, unit: `Roles with a Gain, and ${rankText}` };
+}
+
+/** Real Games as a tile: the games won out of the games shown ("4 of 6"). Null with no games. */
+export function examplesFinding(examples: Pick<ProofExample, "won">[]): Finding | null {
+  if (examples.length === 0) return null;
+  return { number: `${examples.filter((g) => g.won).length} of ${examples.length}`, unit: "Won with Our First Choice" };
 }
 
 /** A share as a percentage with one decimal: 0.57 is "57.0%". */
@@ -200,6 +254,16 @@ export function ladderRows(range: ProofWinRange | null | undefined): LadderRow[]
       });
   });
   return rows.sort((a, b) => a.low - b.low);
+}
+
+/**
+ * Win Chance Check as a tile: the rows whose favoured side won inside the range we showed, out of all rows
+ * ("5 of 6"). Both ends count as inside. Null with no rows.
+ */
+export function ladderFinding(rows: Pick<LadderRow, "low" | "high" | "won">[]): Finding | null {
+  if (rows.length === 0) return null;
+  const held = rows.filter((r) => r.won >= r.low && r.won <= r.high).length;
+  return { number: `${held} of ${rows.length}`, unit: "Ranges Held on Newer Games" };
 }
 
 /** The round a pick was made in, as the page names it. */

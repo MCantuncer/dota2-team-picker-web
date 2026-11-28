@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo } from "react";
+import { useAddressSearch, writeAddressSearch } from "@/lib/address-search";
 
 /** The parts of Meta. One is on screen at a time, so no part is a long way down the page. */
 export const META_VIEWS = ["leaders", "movers", "map", "items", "heroes"] as const;
@@ -34,25 +35,13 @@ export function searchForScreen(search: string, screen: MetaScreen): string {
 /** Marks the history entry of a hero card opened from a view, so its Back button can go back to that entry. */
 const OPENED_HERE = "metaHero";
 
-const listeners = new Set<() => void>();
-const watch = (listener: () => void) => {
-  listeners.add(listener);
-  window.addEventListener("popstate", listener);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("popstate", listener);
-  };
-};
 const openedHere = () => Boolean((window.history.state as Record<string, unknown> | null)?.[OPENED_HERE]);
-const write = (screen: MetaScreen, how: "pushState" | "replaceState", mark: boolean) => {
-  const { pathname, search, hash } = window.location;
-  window.history[how](mark ? { [OPENED_HERE]: true } : null, "", pathname + searchForScreen(search, screen) + hash);
-  for (const listener of listeners) listener();
-};
+const write = (screen: MetaScreen, how: "pushState" | "replaceState", mark: boolean) =>
+  writeAddressSearch(searchForScreen(window.location.search, screen), how, mark ? { [OPENED_HERE]: true } : null);
 
 /** The screen the address names. Before the page is live in the browser it is Leaders. */
 export function useMetaScreen(): MetaScreen {
-  const search = useSyncExternalStore(watch, () => window.location.search, () => "");
+  const search = useAddressSearch();
   return useMemo(() => screenFromSearch(search), [search]);
 }
 

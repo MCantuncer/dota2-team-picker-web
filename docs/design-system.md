@@ -235,8 +235,8 @@ No underlined or plain text links anywhere. Every link is a designed control, pi
 
 The site carries ads only as one designed slot per reading page, `SponsorBand` (`src/components/sponsor-band.tsx`):
 
-- **Where**: Meta (under the open view) and Proof (before By Rank and Role, between two panels in the middle of the
-  page). Never on Draft, a live game, sign in, Stacks or Home, and never a second slot on a page.
+- **Where**: Meta (under the open view) and Proof (under the open finding's panel, before How We Test). Never on
+  Draft, a live game, sign in, Stacks or Home, and never a second slot on a page.
 - **Look**: the word Sponsor in 14px semibold above a panel frame of its own, so it is never taken for one of our
   findings. One still picture, centred: 728 by 90 from `md`, 320 by 100 on a phone.
 - **Still**: no floating, sticky, pop up or slide in ads, no sound, no video. The picture's room is kept before it
@@ -457,6 +457,25 @@ named Show, so no part is a long way down the page (Views and Folds, Can 2026-11
   still marked on the map and in the table.
 - **The address names the screen** (`/meta?view=map&hero=82`, `src/app/meta/meta-view.ts`), so a link opens it. A
   view changes the address in place; a hero card is a history entry, so the browser's Back closes it.
+
+## Finding Tiles
+
+Where the parts of a page are the evidence for its verdict, the switch between them says what each one found: the
+Finding Tiles (`src/app/proof/proof-findings.tsx`, Can 2026-11-29). Do Our Picks Win? has them under its Stage.
+
+- **A tile is a part's finding as one figure:** the part's name (14px semibold), the number (`text-xl`, `text-lg` on
+  a phone) and what it counts in a few Title Cased words ("+0.2, Points Ahead of the Best Simple Rule", "10 of 10,
+  Days with a Gain"). The figure comes from the same rule as the panel's title (the `...Finding` functions beside the
+  `...Title` ones in `src/lib/proof.ts`, each with tests), so the two never disagree. A part with no finding shows its
+  name alone; a part with nothing to draw has no tile.
+- **Look:** the Role tile with its lines starting at the left (`roleTile(isChosen, "start")`); the chosen tile takes
+  the Lane Cut. One row from 768px (five tiles from 1024px), two columns below, rows of one height, and an odd last
+  tile runs across both columns so no tile is left alone.
+- **One panel under the row:** the chosen tile's panel, with its own Verdict Title. The first tile is open on
+  arrival, and the address names another (`/proof?view=time`), changed in place like a view.
+- **What is not evidence folds:** How We Test is a Fold under the panel, with the games and picks counted as its fact.
+
+A page's views and tiles read and write the address through `src/lib/address-search.ts`.
 
 ## Page Tour
 

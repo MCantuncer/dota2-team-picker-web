@@ -1,13 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Fold } from "@/components/fold";
 import { Icon } from "@/components/icon";
 import { PageStage } from "@/components/page-stage";
 import { SponsorBand } from "@/components/sponsor-band";
 import { VerdictHead } from "@/components/verdict-head";
 import { getHeroes, type Hero } from "@/lib/heroes";
-import { getProof, ladderRows, percent, proofVerdict, rankRoleTitle, rivalsTitle, runningTitle, shortDay } from "@/lib/proof";
+import {
+  examplesFinding,
+  getProof,
+  ladderFinding,
+  ladderRows,
+  percent,
+  proofVerdict,
+  rankRoleFinding,
+  rankRoleTitle,
+  rivalsFinding,
+  rivalsTitle,
+  runningFinding,
+  runningTitle,
+  shortDay,
+} from "@/lib/proof";
 import { sponsorFor } from "@/lib/sponsors";
+import { ProofFindings, type ProofPart } from "./proof-findings";
 import { FourSteps, GameRows, Ladder, LaneFrame, RankRoleTiles, RivalRows, RunningLine } from "./proof-parts";
 
 export const metadata: Metadata = {
@@ -58,6 +74,62 @@ export default async function ProofPage() {
   const ladder = ladderRows(proof.winRange);
   const byId = new Map(heroes.map((h) => [h.id, h]));
 
+  // The proof, one part per Finding Tile; a part with nothing to draw has no tile.
+  const parts: ProofPart[] = [
+    {
+      view: "rules",
+      label: "Against Simple Rules",
+      finding: rivalsFinding(proof.rivals),
+      panel: (
+        <Panel title="Against Simple Rules" finding={rivalsTitle(proof.rivals)}>
+          <RivalRows rivals={proof.rivals} />
+        </Panel>
+      ),
+    },
+    {
+      view: "time",
+      label: "Over Time",
+      finding: runningFinding(proof.running),
+      panel: (
+        <Panel title="Over Time" finding={runningTitle(proof.running)}>
+          <RunningLine running={proof.running} />
+        </Panel>
+      ),
+    },
+    {
+      view: "ranks",
+      label: "By Rank and Role",
+      finding: rankRoleFinding(proof.byRank, proof.byRole),
+      panel: (
+        <Panel title="By Rank and Role" finding={rankRoleTitle(proof.byRank, proof.byRole)}>
+          <RankRoleTiles byRank={proof.byRank} byRole={proof.byRole} />
+        </Panel>
+      ),
+    },
+  ];
+  if (ladder.length > 0)
+    parts.push({
+      view: "chance",
+      label: "Win Chance Check",
+      finding: ladderFinding(ladder),
+      panel: (
+        <Panel title="Win Chance Check">
+          <Ladder rows={ladder} />
+        </Panel>
+      ),
+    });
+  if (proof.examples.length > 0 && byId.size > 0)
+    parts.push({
+      view: "games",
+      label: "Real Games",
+      finding: examplesFinding(proof.examples),
+      panel: (
+        <Panel title="Real Games with Our First Choice">
+          <GameRows examples={proof.examples} heroes={byId} />
+        </Panel>
+      ),
+    });
+
   return (
     <main className="page flex flex-1 flex-col gap-8 py-10">
       <PageStage
@@ -77,36 +149,24 @@ export default async function ProofPage() {
         {engine.margin !== null && ` Give or take ${(engine.margin * 100).toFixed(1)} points.`}
       </PageStage>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Against Simple Rules" finding={rivalsTitle(proof.rivals)}>
-          <RivalRows rivals={proof.rivals} />
-        </Panel>
-        <Panel title="Over Time" finding={runningTitle(proof.running)}>
-          <RunningLine running={proof.running} />
-        </Panel>
-      </div>
+      <ProofFindings parts={parts} />
 
       <SponsorBand sponsor={sponsorFor("proof")} />
 
-      <Panel title="By Rank and Role" finding={rankRoleTitle(proof.byRank, proof.byRole)}>
-        <RankRoleTiles byRank={proof.byRank} byRole={proof.byRole} />
-      </Panel>
-
-      {ladder.length > 0 && (
-        <Panel title="Win Chance Check">
-          <Ladder rows={ladder} />
-        </Panel>
-      )}
-
-      <Panel title="How We Test">
+      <Fold
+        name="how-we-test"
+        title="How We Test"
+        level={2}
+        fact={
+          <span>
+            <span className="num text-fg">{proof.games.toLocaleString("en-US")}</span> ranked games,{" "}
+            <span className="num text-fg">{proof.picks.toLocaleString("en-US")}</span> picks checked
+          </span>
+        }
+        note="Four steps, the same for every game"
+      >
         <FourSteps proof={proof} />
-      </Panel>
-
-      {proof.examples.length > 0 && byId.size > 0 && (
-        <Panel title="Real Games with Our First Choice">
-          <GameRows examples={proof.examples} heroes={byId} />
-        </Panel>
-      )}
+      </Fold>
     </main>
   );
 }
