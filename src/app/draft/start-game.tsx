@@ -52,9 +52,9 @@ export function DraftDone({
   const now = useNow(Boolean(game?.startedAt));
   const ourName = isDire === null ? "Your Team" : isDire ? "Dire" : "Radiant";
   const theirName = isDire === null ? "Enemy" : isDire ? "Radiant" : "Dire";
-  const ourTeam = <Team key="ours" name={ourName} heroes={ours} />;
+  const ourTeam = <DoneTeam key="ours" name={ourName} heroes={ours} />;
   const theirTeam = (
-    <Team key="theirs" name={theirName} heroes={theirs} isEnemy />
+    <DoneTeam key="theirs" name={theirName} heroes={theirs} isEnemy />
   );
   // Radiant on the left, as in Dota.
   const [left, right] = isDire ? [theirTeam, ourTeam] : [ourTeam, theirTeam];
@@ -108,12 +108,15 @@ function LaneStroke() {
 }
 
 /** One team: render tiles in a row of five on a wide screen, a list of faces on a phone. */
-function Team({
+export function DoneTeam({
   name,
+  whose,
   heroes,
   isEnemy = false,
 }: {
   name: string;
+  /** Said after a side's name (Radiant, Dire) so it is clear whose team it is: Your Team or Enemy. */
+  whose?: string;
   heroes: DoneHero[];
   isEnemy?: boolean;
 }) {
@@ -124,6 +127,7 @@ function Team({
         className={`micro font-semibold ${isRadiant ? "text-radiant" : "text-dire"}`}
       >
         {name}
+        {whose && <span className="font-normal text-muted"> {whose}</span>}
       </p>
       <ul
         aria-label={name}
@@ -177,6 +181,12 @@ function Team({
       </ul>
     </div>
   );
+}
+
+/** Start Game and its In Game state on their own, for the Game On Stage. */
+export function GameStart({ game }: { game: GameControls }) {
+  const now = useNow(Boolean(game.startedAt));
+  return <GameRow game={game} now={now} />;
 }
 
 function GameRow({ game, now }: { game: GameControls; now: number }) {

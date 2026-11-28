@@ -34,7 +34,8 @@ test("a full board offers Start Game, remembers the start and can take it back",
   await enemy.fill("tiny");
   await enemy.press("Enter");
   const start = page.getByRole("button", { name: "Start Game" });
-  await expect(page.getByRole("heading", { name: "All 10 Heroes Are In" })).toBeVisible();
+  // The tenth hero opens Game On, and Start Game sits under its opening.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Game On: /);
   // Enabled once the board is saved.
   await expect(start).toBeEnabled();
   await start.click();
@@ -57,7 +58,8 @@ test("signed out, a full board shows no Start Game", async ({ page }) => {
   await ally.press("Enter");
   await page.getByLabel("Enemy pick").fill("pudge sf pa medusa tiny");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("region", { name: "Enemy" }).getByText("Tiny")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Game On: /);
+  await expect(page.locator("#stage-draft").getByRole("list", { name: "Enemy", exact: true }).getByText("Tiny")).toBeVisible();
   await expect(page.getByRole("button", { name: "Start Game" })).toHaveCount(0);
 });
 
