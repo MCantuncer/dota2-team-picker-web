@@ -9,6 +9,7 @@ const steps = () => within(screen.getByRole("navigation", { name: "Your Night" }
 
 afterEach(() => {
   document.body.innerHTML = "";
+  vi.restoreAllMocks();
 });
 
 describe("NightRail", () => {
@@ -72,5 +73,20 @@ describe("NightRail", () => {
     act(() => void window.dispatchEvent(new Event("scroll")));
     expect(screen.getByRole("link", { name: "Horn First 10 Minutes" })).toHaveAttribute("aria-current", "step");
     expect(screen.getByRole("link", { name: "Draft 10 of 10 In" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("lights the last part on screen at the foot of the page, where it cannot rise to the top", () => {
+    const part = document.createElement("div");
+    part.id = STAGE_ID.game;
+    part.getBoundingClientRect = () => ({ top: 400 }) as DOMRect; // Only the top is read.
+    document.body.append(part);
+    render(<NightRail />);
+    tell(10, true);
+    expect(screen.getByRole("link", { name: "Draft 10 of 10 In" })).toHaveAttribute("aria-current", "step");
+    // A page 2,000px tall, scrolled to its end.
+    vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(2000);
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(2000 - window.innerHeight);
+    act(() => void window.dispatchEvent(new Event("scroll")));
+    expect(screen.getByRole("link", { name: "Game Items, Fights, Skills" })).toHaveAttribute("aria-current", "step");
   });
 });

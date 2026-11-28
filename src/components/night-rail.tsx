@@ -40,7 +40,12 @@ const watchScroll = (onChange: () => void) => {
     window.removeEventListener("resize", onChange);
   };
 };
-const stageOnScreen = () => stageInView((id) => document.getElementById(id)?.getBoundingClientRect().top ?? null, READ_LINE);
+const stageOnScreen = () => {
+  // At the foot of the page the last part cannot rise to the line any more, so there every part on screen counts.
+  const room = document.documentElement.scrollHeight - window.innerHeight;
+  const isAtFoot = room > 0 && window.scrollY >= room - 2;
+  return stageInView((id) => document.getElementById(id)?.getBoundingClientRect().top ?? null, isAtFoot ? window.innerHeight : READ_LINE);
+};
 
 /** Moves the page to a stage's part and puts the keyboard there, so Tab carries on from what is now on screen. */
 function moveTo(e: MouseEvent<HTMLAnchorElement>, id: string) {
