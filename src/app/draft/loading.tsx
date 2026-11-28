@@ -1,4 +1,5 @@
 import { preload } from "react-dom";
+import { NightRail } from "@/components/night-rail";
 import { SNAPSHOT_URL } from "@/lib/engine/snapshot";
 
 /**
@@ -10,10 +11,14 @@ export default function DraftLoading() {
   // Same request as loadSnapshot's fetch (CORS, no cookies), so the browser reuses this download.
   preload(SNAPSHOT_URL, { as: "fetch", crossOrigin: "anonymous" });
   return (
-    <main className="page flex flex-1 flex-col gap-5 py-8">
-      <p className="text-sm text-muted" role="status">
-        Loading your draft…
-      </p>
-    </main>
+    <>
+      {/* The rail is there from the first paint, so the page does not jump when the board arrives. */}
+      <NightRail />
+      <main className="page flex flex-1 flex-col gap-5 py-8">
+        <p className="text-sm text-muted" role="status">
+          Loading your draft…
+        </p>
+      </main>
+    </>
   );
 }

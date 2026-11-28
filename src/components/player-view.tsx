@@ -14,6 +14,7 @@ import { similarRequest } from "@/lib/similar-games";
 import { useSimilarGames } from "@/lib/use-similar-games";
 import { SimilarGamesAnswer, SimilarPreview, similarPreviewText, type SimilarView } from "./similar-games-answer";
 import { itemForks } from "@/lib/item-forks";
+import { STAGE_ID } from "@/lib/night-stages";
 import type { EnemyItem } from "./build-path";
 import { PlayerItems } from "./player-items";
 import { SkillPlanCard } from "./skill-plan-card";
@@ -176,11 +177,13 @@ export function PlayerView({ players, heroName, icons, playerNames, myPosition, 
       <div id={`${id}-player-panel`} role="tabpanel" aria-labelledby={playerTab(player.position)} className="flex flex-col gap-6">
         {lanes && <FirstTenMinutes key={player.position} lanes={lanes} player={player} heroName={heroName} icons={icons} abilities={abilities?.[player.heroId]} />}
         <Tabs
+          // Where the Night Rail's Game step lands: the four answers for this hero.
+          id={STAGE_ID.game}
           label={`${heroName(player.heroId)} view`}
           items={views.map((v) => ({ key: v, id: viewTab(v), controls: `${id}-view-panel`, label: v, describedBy: `${viewTab(v)}-preview`, shortcut: SHORTCUTS[v], tour: VIEW_TOURS[v] }))}
           selected={view}
           onSelect={(key) => setView(key as View)} // The keys are VIEWS.
-          className={`grid gap-2 sm:gap-3 ${views.length === 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-3"}`}
+          className={`grid scroll-mt-33 gap-2 outline-none sm:gap-3 md:scroll-mt-36 ${views.length === 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-3"}`}
           buttonClassName="rounded-xl"
           render={(key, selected) => {
             const v = key as View; // The keys are VIEWS.
@@ -252,6 +255,7 @@ export function PlayerView({ players, heroName, icons, playerNames, myPosition, 
 
 /** A row of tabs with arrow key, Home and End movement, as the ARIA tabs pattern asks. */
 function Tabs({
+  id,
   label,
   items,
   selected,
@@ -261,6 +265,8 @@ function Tabs({
   tour,
   render,
 }: {
+  /** Names the row as a place the page can move to; the keyboard lands on the row then. */
+  id?: string;
   label: string;
   /** Marks the tab row for a Page Tour step; each item can mark its own tab with `tour` too. */
   tour?: string;
@@ -283,7 +289,7 @@ function Tabs({
     refs.current[to]?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} className={className} data-tour={tour}>
+    <div role="tablist" id={id} tabIndex={id ? -1 : undefined} aria-label={label} className={className} data-tour={tour}>
       {items.map((item, i) => {
         const on = item.key === selected;
         return (
