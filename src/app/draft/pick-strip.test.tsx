@@ -126,6 +126,15 @@ describe("PickStrip", () => {
     expect(within(tile("Ember Spirit")).getByRole("img", { name: "Strength 4 of 5" })).toBeInTheDocument();
   });
 
+  it("is one line a pick on a phone: only the open pick's row says why", async () => {
+    strip();
+    const reason = tile("Invoker").querySelector("[data-reason]")!;
+    expect(reason).toHaveTextContent("+1.6 against Shadow Fiend");
+    expect(reason).not.toHaveClass("max-md:hidden");
+    await userEvent.click(within(tile("Puck")).getByRole("button", { name: /Show why/ }));
+    expect(reason).toHaveClass("max-md:hidden");
+  });
+
   it("shows how much a pick moves the win chance on its tile, only when a checked model gives one", () => {
     strip();
     const ember = tile("Ember Spirit");
@@ -225,7 +234,8 @@ describe("PickStrip", () => {
     strip();
     const puck = tile("Puck");
     expect(within(puck).getByRole("button", { name: "Puck, +3.6 points, risk Shadow Fiend. Show why." })).toBeInTheDocument();
-    expect(within(puck).getByTitle("Risk: −2.1 points against Shadow Fiend")).toBeInTheDocument();
+    // One mark on the art (from 768px) and one beside the name (on a phone's row).
+    expect(within(puck).getAllByTitle("Risk: −2.1 points against Shadow Fiend")).toHaveLength(2);
     expect(within(puck).getByText("Outside Pool")).toBeInTheDocument();
     expect(within(tile("Invoker")).queryByText(/Risk/)).toBeNull();
   });
