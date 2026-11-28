@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { NeutralPlanTier } from "@/lib/engine/neutral-plan";
 import { NeutralItems, sourceLabel } from "./neutral-items";
@@ -36,6 +36,7 @@ describe("sourceLabel", () => {
 describe("NeutralItems", () => {
   it("shows each tier with its minute, artifacts by share, enchantments and where the numbers come from", () => {
     render(<NeutralItems tiers={[ranked, unranked]} hero="Invoker" position={2} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Neutral Items/ }));
     const cards = screen.getAllByRole("listitem").filter((li) => li.textContent?.startsWith("Tier"));
     expect(cards).toHaveLength(2);
     const [t3, t4] = cards as [HTMLElement, HTMLElement];
@@ -49,6 +50,22 @@ describe("NeutralItems", () => {
     expect(within(t4).getByRole("list", { name: "Tier 4 artifacts the game can offer" })).toBeTruthy();
     expect(within(t4).getByText(/Too few games yet/)).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/—/);
+  });
+
+  it("is a fold: closed, one line with each ranked tier's top pick and its minute", () => {
+    render(<NeutralItems tiers={[ranked, unranked]} hero="Invoker" position={2} />);
+    const fold = screen.getByRole("button", { name: /^Neutral Items/ });
+    expect(fold).toHaveAttribute("aria-expanded", "false");
+    expect(fold).toHaveTextContent("Neutral Items Tier 3: Harmonizer,33 min");
+    expect(screen.queryByText("Usual Minute")).not.toBeInTheDocument();
+    fireEvent.click(fold);
+    expect(fold).toHaveTextContent("Neutral Items Most chosen first, when the craft offers it");
+    expect(screen.getByText("Usual Minute")).toBeInTheDocument();
+  });
+
+  it("says so on the line when no tier has enough games to rank", () => {
+    render(<NeutralItems tiers={[unranked]} hero="Invoker" position={2} />);
+    expect(screen.getByRole("button", { name: /^Neutral Items/ })).toHaveTextContent("Neutral Items Every artifact each tier can offer");
   });
 
   it("shows nothing without tiers", () => {

@@ -415,6 +415,24 @@ tenth hero opens it by itself: the picking tools step aside and the page opens a
 - The change moves the page to its top and puts the keyboard on the Stage; a page that loads with a full board opens
   on Game On without moving. After the Game and the check-in sit under every step.
 
+## Fold
+
+A Fold (`components/fold.tsx`) is a panel the player reads once a game, closed to one line, so a page stays short
+without hiding what matters (Views and Folds, Can 2026-11-28).
+
+- **The line is never just a name.** It is the panel's heading, its main fact from this game, and a chevron. The fact
+  is calculated and visual where it can be: Neutral Items shows each tier's top pick with its minute, Who Hurts You
+  the enemies' faces and the worst of them by name, By 10 Minutes the last hit target and how the other lanes went.
+- **Look:** one row, 52px or more, `rounded-xl`, `surface` with a `line` ring on the page (`bg` inside a panel that is
+  already on `surface`). Title `text-lg` semibold, fact `text-sm` muted with its numbers and names in `fg`. On a phone
+  the fact wraps under the title, and no single item is left alone on a line.
+- **It opens in place:** the chevron turns, the fact gives way to the panel's note, and the panel is drawn under the
+  line. The line is a button inside the heading (`aria-expanded`), and the part of the page is named by the title alone.
+- **What is open is remembered** for the visit inside a `FoldsProvider` (Your Game has one), across seats, answers and
+  steps. Everything starts closed.
+- **What folds:** only what is read once and has a fact to show. The thing the page is for stays open: Build Path, At
+  the Horn, the lane result. Never fold something to a bare title.
+
 ## Page Tour
 
 `PageTour` (`components/page-tour.tsx`) is the **?** button that teaches a page by lighting one control at a time. Can

@@ -6,6 +6,7 @@ import type { EnemyLaneItems, LanePlan, PlayerPlan } from "@/lib/engine/game-pla
 import type { BuildItem } from "@/lib/engine/item-build";
 import type { HeroAbilities } from "@/lib/engine/types";
 import { firstLevels } from "./answer-previews";
+import { Fold } from "./fold";
 import { sentence } from "./build-path";
 import { HeroFace } from "./hero-frame";
 import { Icon } from "./icon";
@@ -32,7 +33,7 @@ type Item = Pick<BuildItem, "itemId" | "name" | "img" | "minute" | "count" | "ph
  * First 10 Minutes (Can 2026-11-22, option B on the First 10 Minutes mockup): the lane on its own, above the rest of
  * Your Game, because the first ten minutes decide so much. The player against their enemy laner and the real lane
  * results, what to start with, skill and buy in lane, what the enemy buys, how to play the lane, and what to have
- * by minute 10. With two enemy laners, a switch picks which one it is about, the likelier one first.
+ * by minute 10 (a Fold: closed, its line says the last hit target and how the other lanes go). With two enemy laners, a switch picks which one it is about, the likelier one first.
  */
 export function FirstTenMinutes({ lanes, player, heroName, icons, abilities }: Art & { lanes: LanePlan[]; player: PlayerPlan; abilities?: HeroAbilities }) {
   const lane = lanes.find((l) => l.ours.includes(player.heroId));
@@ -44,6 +45,8 @@ export function FirstTenMinutes({ lanes, player, heroName, icons, abilities }: A
   const pair = lane.pairs?.find((p) => p.hero === player.heroId && p.enemy === enemy);
   const tactics = playerTactics(lane, player.heroId).filter((t) => t.enemy === enemy);
   const target = tactics[0]?.tactics.find((t) => t.rule === "lastHits");
+  const lastHits = target?.visual?.kind === "lastHits" ? target.visual.target : undefined;
+  const others = lanes.filter((l) => l !== lane);
   const positions = ENEMY_POSITIONS[lane.name];
   const positionOf = (id: number) => (positions && lane.theirs.length === positions.length ? positions[lane.theirs.indexOf(id)] : undefined);
   const laneTitle = LANE_TITLES[lane.name] ?? lane.name;
@@ -105,11 +108,34 @@ export function FirstTenMinutes({ lanes, player, heroName, icons, abilities }: A
 
       {tactics.length > 0 && <LaneTactics key={enemy} pairs={tactics} heroName={heroName} icons={icons} title="How to Play the Lane" withTarget={false} />}
 
-      <div className="flex flex-col gap-4">
-        <h4 className="text-lg font-semibold tracking-[-0.01em] text-fg">By 10 Minutes</h4>
-        {target && <LastHitTarget tactic={target} />}
-        <OtherLanes lanes={lanes} mine={lane} heroName={heroName} icons={icons} />
-      </div>
+      {(lastHits !== undefined || others.length > 0) && (
+        <Fold
+          name="by-10-minutes"
+          title="By 10 Minutes"
+          level={4}
+          tone="panel"
+          fact={
+            <>
+              {lastHits !== undefined && (
+                <span className="whitespace-nowrap max-sm:basis-full">
+                  Last Hit Target <span className="num font-semibold text-fg">{lastHits}</span>
+                </span>
+              )}
+              {others.map((l) => (
+                <span key={l.name} className="flex items-center gap-2 whitespace-nowrap">
+                  {LANE_TITLES[l.name] ?? l.name}
+                  <span className={`chip h-6 px-2.5 text-xs font-medium shadow-none ${VERDICT_CHIPS[l.verdict]}`}>{VERDICT_WORDS[l.verdict]}</span>
+                </span>
+              ))}
+            </>
+          }
+        >
+          <div className="flex flex-col gap-4">
+            {target && <LastHitTarget tactic={target} />}
+            <OtherLanes lanes={lanes} mine={lane} heroName={heroName} icons={icons} />
+          </div>
+        </Fold>
+      )}
     </section>
   );
 }
