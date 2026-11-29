@@ -82,7 +82,7 @@ function TourOverlay({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
     }
     const topInset = headerBottom();
     const bottomRoom = sheet ? (tipRef.current?.offsetHeight ?? 220) + 16 : 240;
-    const y = scrollFor(toBox(el.getBoundingClientRect()), { height: window.innerHeight, topInset, bottomRoom, scrollY: window.scrollY });
+    const y = scrollFor(litBox(el), { height: window.innerHeight, topInset, bottomRoom, scrollY: window.scrollY });
     if (y !== null) window.scrollTo({ top: y, behavior: prefersReducedMotion() ? "auto" : "smooth" });
 
     let frame = 0;
@@ -91,7 +91,7 @@ function TourOverlay({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
       if (!el?.isConnected) el = findTarget(step.target);
       // The control went away (the page changed under the tour): go on to the next step.
       if (!el) return onGone();
-      const box = toBox(el.getBoundingClientRect());
+      const box = litBox(el);
       const tipHeight = tipRef.current?.offsetHeight ?? 0;
       const key = `${box.top}|${box.left}|${box.width}|${box.height}|${tipHeight}|${window.innerWidth}|${window.innerHeight}`;
       if (key !== seenKey) {
@@ -102,7 +102,10 @@ function TourOverlay({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
     };
     frame = requestAnimationFrame(tick);
     const lit = el;
-    const click = () => setTimeout(onLitClick, 0);
+    // Opening a menu inside the lit control is not the choice yet; the click on one of its values is.
+    const click = (e: MouseEvent) => {
+      if (!(e.target as Element).closest?.("[aria-expanded]")) setTimeout(onLitClick, 0);
+    };
     lit.addEventListener("click", click);
     return () => {
       cancelAnimationFrame(frame);
@@ -206,6 +209,22 @@ export function findTarget(target: string): HTMLElement | null {
 
 function toBox(r: DOMRect): Box {
   return { top: r.top, left: r.left, width: r.width, height: r.height };
+}
+
+/** A lit control's box. A menu it has open (marked `data-tour-part`) is lit with it, so its values can be chosen. */
+function litBox(el: HTMLElement): Box {
+  const box = toBox(el.getBoundingClientRect());
+  let right = box.left + box.width;
+  let bottom = box.top + box.height;
+  for (const part of el.querySelectorAll<HTMLElement>("[data-tour-part]")) {
+    const r = part.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) continue;
+    box.top = Math.min(box.top, r.top);
+    box.left = Math.min(box.left, r.left);
+    right = Math.max(right, r.left + r.width);
+    bottom = Math.max(bottom, r.top + r.height);
+  }
+  return { ...box, width: right - box.left, height: bottom - box.top };
 }
 
 /** The sticky site header, and the Night Rail under it on Draft, cover the top of the screen, so nothing is lit or placed under them. */

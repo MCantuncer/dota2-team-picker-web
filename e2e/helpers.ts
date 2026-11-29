@@ -619,10 +619,17 @@ export async function savedMidTop(email: string) {
   return data.map((r) => r.hero_id);
 }
 
+/** Opens Draft's Plan For menu and chooses Just Me or Team. */
+export async function choosePlanFor(page: Page, plan: "Just Me" | "Team") {
+  await page.getByRole("button", { name: /^Plan For: / }).click();
+  await page.getByRole("group", { name: "Plan For" }).getByRole("button", { name: plan, exact: true }).click();
+  await expect(page.getByRole("button", { name: `Plan For: ${plan}` })).toBeFocused();
+}
+
 /** Starts a party from Draft's Team Seats (Plan For Team, then Start Party) and waits for its seats. */
 export async function startPartyOnDraft(page: Page) {
   await page.goto("/draft");
-  await page.getByRole("group", { name: "Plan For" }).getByRole("button", { name: "Team", exact: true }).click();
+  await choosePlanFor(page, "Team");
   await page.getByRole("region", { name: "Plan For" }).getByRole("button", { name: "Start Party" }).click();
   await expect(page.getByRole("list", { name: "Seats", exact: true })).toBeVisible();
 }

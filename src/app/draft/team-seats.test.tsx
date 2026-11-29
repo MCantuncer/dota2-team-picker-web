@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { SOLO_ME } from "@/lib/solo-queue";
 import type { Seat, TeamPerson } from "@/lib/team-lineup";
-import { PlanForSwitch, TeamSeats } from "./team-seats";
+import { PlanForMenu, TeamSeats } from "./team-seats";
 
 const person = (id: string, name: string, more: Partial<TeamPerson> = {}): TeamPerson => ({
   id,
@@ -148,15 +148,31 @@ describe("TeamSeats party button", () => {
   });
 });
 
-describe("PlanForSwitch", () => {
-  it("locks Just Me with the reason while in a party", async () => {
+describe("PlanForMenu", () => {
+  it("shows the chosen plan on its button, and a choice calls back and closes it", async () => {
+    const user = userEvent.setup();
+    const team = vi.fn();
+    render(<PlanForMenu mode="me" onJustMe={() => {}} onTeam={team} />);
+    const menu = screen.getByRole("button", { name: "Plan For: Just Me" });
+    expect(screen.queryByRole("group", { name: "Plan For" })).toBeNull();
+    await user.click(menu);
+    expect(screen.getByRole("button", { name: "Just Me" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Team" }));
+    expect(team).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("group", { name: "Plan For" })).toBeNull();
+  });
+
+  it("locks Just Me with the reason while in a party, as its tooltip and written under the two", async () => {
+    const user = userEvent.setup();
     const justMe = vi.fn();
-    render(<PlanForSwitch mode="team" onJustMe={justMe} onTeam={() => {}} lockedWhy="Leave the Party to Plan Just for You" />);
+    render(<PlanForMenu mode="team" onJustMe={justMe} onTeam={() => {}} lockedWhy="Leave the Party to Plan Just for You" />);
+    await user.click(screen.getByRole("button", { name: "Plan For: Team" }));
     const button = screen.getByRole("button", { name: "Just Me" });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("title", "Leave the Party to Plan Just for You");
-    await userEvent.click(button);
+    await user.click(button);
     expect(justMe).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Team" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Leave the Party to Plan Just for You")).toBeVisible();
   });
 });

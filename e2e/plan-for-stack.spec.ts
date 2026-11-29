@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { expectAccessible, newPlayer, seedStack, test, uniqueEmail } from "./helpers";
+import { choosePlanFor, expectAccessible, newPlayer, seedStack, test, uniqueEmail } from "./helpers";
 
 test("a Stack owner plans a draft for Stack mates who aren't online", async ({ page }) => {
   const email = uniqueEmail("plan-owner");
@@ -14,7 +14,7 @@ test("a Stack owner plans a draft for Stack mates who aren't online", async ({ p
 
   await page.goto("/draft");
   const planFor = page.getByRole("region", { name: "Plan For" });
-  await page.getByRole("group", { name: "Plan For" }).getByRole("button", { name: "Team", exact: true }).click();
+  await choosePlanFor(page, "Team");
   const seats = planFor.getByRole("list", { name: "Team Seats" });
   await expect(seats.getByRole("listitem").filter({ hasText: "You" })).toHaveCount(1);
 
@@ -36,10 +36,10 @@ test("a Stack owner plans a draft for Stack mates who aren't online", async ({ p
   // Seats are kept on reload; Just Me brings back the plain solo screen, and Team brings the seats back.
   await page.reload();
   await expect(seats.getByRole("listitem").nth(2)).toContainText("Tusk");
-  await page.getByRole("group", { name: "Plan For" }).getByRole("button", { name: "Just Me" }).click();
+  await choosePlanFor(page, "Just Me");
   await expect(seats).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Per Player" })).toHaveCount(0);
-  await page.getByRole("group", { name: "Plan For" }).getByRole("button", { name: "Team", exact: true }).click();
+  await choosePlanFor(page, "Team");
   await expect(seats.getByRole("listitem").nth(2)).toContainText("Tusk");
 });
 
@@ -57,7 +57,7 @@ test("a player who doesn't run a Stack gets no Fill From Stack", async ({ page }
   await newPlayer(page, uniqueEmail("plan-solo"), "Rubick");
   await page.goto("/draft");
   const planFor = page.getByRole("region", { name: "Plan For" });
-  await page.getByRole("group", { name: "Plan For" }).getByRole("button", { name: "Team", exact: true }).click();
+  await choosePlanFor(page, "Team");
   await expect(planFor.getByRole("list", { name: "Team Seats" })).toBeVisible();
   await expect(planFor.getByLabel("Fill From Stack")).toHaveCount(0);
 });

@@ -1,10 +1,10 @@
 import { expect } from "@playwright/test";
-import { expectAccessible, test } from "./helpers";
+import { choosePlanFor, expectAccessible, test } from "./helpers";
 
 test("a Team with open seats suggests heroes for every teammate, as if they can play any hero", async ({ page }) => {
   await page.goto("/draft");
   const planFor = page.getByRole("region", { name: "Plan For" });
-  await page.getByRole("group", { name: "Plan For" }).getByRole("button", { name: "Team", exact: true }).click();
+  await choosePlanFor(page, "Team");
   // Signed out, only the player can take a seat.
   await expect(planFor).toContainText("Sign in to add Stack mates and friends.");
 
@@ -35,7 +35,7 @@ test("a Team with open seats suggests heroes for every teammate, as if they can 
   await page.getByRole("button", { name: "My Picks" }).click();
   await expect(page.getByRole("list", { name: "Suggested heroes" })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("group", { name: "Plan For" }).getByRole("button", { name: "Team", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("group", { name: "Plan For" }).getByRole("button", { name: "Just Me" }).click();
+  await expect(page.getByRole("button", { name: "Plan For: Team" })).toBeVisible();
+  await choosePlanFor(page, "Just Me");
   await expect(page.getByRole("button", { name: "Per Player" })).toHaveCount(0);
 });
