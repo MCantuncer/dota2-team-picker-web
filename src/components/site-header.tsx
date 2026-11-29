@@ -91,7 +91,7 @@ async function SectionRowSession() {
 
 async function WaitingBadge({ of }: { of: keyof Waiting }) {
   const waiting = await loadWaiting();
-  return <NavBadge count={waiting[of]} />;
+  return <NavBadge count={waiting[of]} className="ml-2" />;
 }
 
 /** Everything in the header that depends on who is signed in. */
