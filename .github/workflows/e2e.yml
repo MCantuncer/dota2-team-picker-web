@@ -57,6 +57,12 @@ jobs:
           version: 2.122.0
       # Starting Supabase (mostly pulling its Docker images) is the slowest step, so run it in the background
       # while the site installs and builds, and wait for it just before the tests.
+      # Supabase's ports (54320 to 54329) sit inside the range Linux hands to outgoing connections (32768 to
+      # 60999). The stack starts while the site installs, and one of those downloads can be given 54322 as its
+      # own port: the database then stops with "failed to bind host port 0.0.0.0:54322/tcp: address already in
+      # use" and no test runs (seen on two PRs on 2026-11-29). Reserving the ports keeps Linux from handing them out.
+      - name: Keep Supabase's ports free
+        run: sudo sysctl -q -w net.ipv4.ip_local_reserved_ports=54320-54329
       - name: Start local Supabase in the background
         working-directory: ${{ runner.temp }}/backend/services/accounts
         run: |
