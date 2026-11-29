@@ -52,6 +52,14 @@ describe.each([
     expect(screen.getByRole("link", { name: /^Team ?3 ?waiting$/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "You" })).toBeInTheDocument();
   });
+
+  it("draws the count as a solid Count Tile, never as a loose number beside the word", () => {
+    render(<Nav waiting={{ friends: 1, stacks: 2 }} />);
+    const tile = screen.getByText("3");
+    // Filled, cornered and at least as wide as it is tall, so one digit is a square.
+    expect(tile).toHaveClass("bg-accent", "text-on-accent", "rounded-md", "h-4.5", "min-w-4.5");
+    expect(tile.className).not.toMatch(/rounded-full/);
+  });
 });
 
 describe("SectionRow", () => {

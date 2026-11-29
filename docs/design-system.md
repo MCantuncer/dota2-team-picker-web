@@ -175,7 +175,10 @@ The site has four sections, and every signed-in page shows them: **Draft**, **Yo
 
 - **Top bar** (`PrimaryNav`): the four sections with their icons, names from desktop width. A section opens its
   first page and stays lit on all of its pages. Team counts what waits in Friends and Stacks together. A count is
-  a copper number set as text beside its name or icon (`NavBadge`), with no box behind it.
+  a Count Tile (`COUNT_TILE`, `NavBadge`): an 18px solid copper square with `rounded-md` corners and the number in
+  `on-accent`, 8px after the name or the icon. It is a counter on the bar, not a flag, so it keeps its fill; a loose
+  copper number beside a word read as a stray character. On a phone's bottom bar it sits on the icon's top right
+  corner with a 2px rim in the bar's color.
 - **Section Row** (`SectionRow`): one slim row (44px) under the top bar with the pages of the open section, the
   current one in `fg` with the accent line under it. It is one click to any page of the section and always says
   where you are. It scrolls away with the page; only the top bar stays. A page's own count sits after its name.
@@ -203,9 +206,9 @@ A flag is a short word on a hero, a pick or a line: Top Carry, Rising, Your Best
   Here, the lane mark of In Team Plan, a play style's icon, a team's faces.
 - **A flag takes the text size of its line**, and its mark grows with it. It sits in a line of text, never on hero
   art, where bare text cannot be read.
-- **What is not a flag**: a flag that can be pressed is a small button (`.btn-sm`); a version or a count is plain
-  text (the patch number beside a page's name is copper and semibold); a role is its symbol and name
-  (`PositionLabel`), with no box around it.
+- **What is not a flag**: a flag that can be pressed is a small button (`.btn-sm`); a version or a count inside a line
+  is plain text (the patch number beside a page's name is copper and semibold); a count on the nav is a Count Tile
+  (see Sections); a role is its symbol and name (`PositionLabel`), with no box around it.
 - The old boxed tag (`.chip`) is gone. `src/components/no-boxed-tags.test.ts` fails the build when the class comes
   back, or when a small tinted or outlined box stands behind a short word. A small box that holds a face, or is the
   face of a control, is listed in that test with its reason; a new entry needs one as good.
