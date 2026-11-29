@@ -234,8 +234,8 @@ describe("PickStrip", () => {
     strip();
     const puck = tile("Puck");
     expect(within(puck).getByRole("button", { name: "Puck, +3.6 points, risk Shadow Fiend. Show why." })).toBeInTheDocument();
-    // One mark on the art (from 768px) and one beside the name (on a phone's row).
-    expect(within(puck).getAllByTitle("Risk: −2.1 points against Shadow Fiend")).toHaveLength(2);
+    // One mark, beside the name: no flag sits on the art.
+    expect(within(puck).getByTitle("Risk: −2.1 points against Shadow Fiend")).toBeInTheDocument();
     expect(within(puck).getByText("Outside Pool")).toBeInTheDocument();
     expect(within(tile("Invoker")).queryByText(/Risk/)).toBeNull();
   });

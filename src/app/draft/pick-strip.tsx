@@ -1,12 +1,13 @@
 "use client";
 
 import { type CSSProperties, type ReactNode, useEffect, useEffectEvent, useState } from "react";
+import { Flag } from "@/components/flag";
 import { HeroArt, HeroStage, type HeroArtPlacement } from "@/components/hero-frame";
 import { Icon } from "@/components/icon";
 import { ordinal } from "@/lib/engine/reasons";
 import type { Position } from "@/lib/engine/types";
 import { reasonLines, scoreParts, type NamedHero } from "@/lib/pick-lines";
-import { BestCard, ScoreLadder, type PickCtx, type PickEntry } from "./my-picks";
+import { BestCard, MoveFlag, ScoreLadder, type PickCtx, type PickEntry } from "./my-picks";
 import { Face, FacedText, HeadMark, minus, Stop, type PlanHeroOf } from "./team-plan";
 
 /*
@@ -309,10 +310,10 @@ function TileReason({ entry, ctx, className }: { entry: PickEntry; ctx: PickCtx;
   );
 }
 
-/** The risk mark of a pick: the warning icon and the enemy's face. On the art from 768px, beside the name on a phone. */
-function RiskMark({ risk, ctx, className }: { risk: NonNullable<PickEntry["risk"]>; ctx: PickCtx; className: string }) {
+/** The risk mark of a pick, beside its name: the warning icon and the enemy's face. */
+function RiskMark({ risk, ctx }: { risk: NonNullable<PickEntry["risk"]>; ctx: PickCtx }) {
   return (
-    <span className={`chip micro h-auto gap-1 py-0.5 pr-0.5 pl-1 text-warn ${className}`} title={`Risk: ${signed(risk.points)} points against ${ctx.hero(risk.heroId).name}`}>
+    <span className="inline-flex items-center gap-1 text-warn" title={`Risk: ${signed(risk.points)} points against ${ctx.hero(risk.heroId).name}`}>
       <Icon name="alert" />
       <span className="sr-only">Risk: {ctx.hero(risk.heroId).name}</span>
       <Face id={risk.heroId} hero={ctx.hero} isEnemy />
@@ -380,19 +381,25 @@ function Tile({
               {number}
             </kbd>
           )}
-          {label && <span className="chip chip-accent micro absolute top-1.5 right-1.5 z-2 max-md:hidden">{label}</span>}
-          {risk && <RiskMark risk={risk} ctx={ctx} className="absolute bottom-1.5 left-1.5 z-2 max-md:hidden" />}
         </span>
         <span className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 md:contents">
           <span className="flex min-w-0 flex-wrap content-start items-center gap-x-2 gap-y-1">
             <span data-hero-name className="text-sm leading-5 font-semibold break-words text-fg">
               {s.name}
             </span>
-            {/* On a phone the art is too small for the Best label, so it sits beside the name. */}
-            {label && <span className="chip chip-accent micro md:hidden">{label}</span>}
-            {/* Beside the name, or under a long one: the art keeps only the Best label and the risk. */}
-            {mark && <span className="chip micro">{mark}</span>}
-            {risk && <RiskMark risk={risk} ctx={ctx} className="md:hidden" />}
+            {/* Flags are never on the art, where bare text cannot be read. On a tile they have the line under the
+                name, so every tile's flags sit at one height; on a phone's row they follow the name. */}
+            {(label || mark || risk) && (
+              <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 md:w-full">
+                {label && (
+                  <Flag kind="best" className="text-xs">
+                    {label}
+                  </Flag>
+                )}
+                {mark && <MoveFlag move={mark} />}
+                {risk && <RiskMark risk={risk} ctx={ctx} />}
+              </span>
+            )}
           </span>
           <span className="flex items-center justify-between gap-2.5 md:gap-2">
             <span className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-1.5 md:justify-start">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { Flag } from "@/components/flag";
 import { PositionIcon } from "@/components/position-icon";
 import type { PickFirst, PlannedSlot } from "@/lib/engine/plan";
 import type { Position } from "@/lib/engine/types";
@@ -226,8 +227,10 @@ function PlayerSection({
             )}
           </h3>
           {c.fromAll ? (
-            <span
-              className="chip micro h-auto min-h-6 shrink-0 px-2 py-1"
+            <Flag
+              kind="note"
+              tone="plain"
+              className="shrink-0 text-xs"
               title={
                 c.fromAll === "none"
                   ? `${isMine ? "You have" : `${name} has`} no heroes for this position, so these are the best of every hero`
@@ -235,7 +238,7 @@ function PlayerSection({
               }
             >
               Any Hero
-            </span>
+            </Flag>
           ) : (
             list.length > 0 && (
               <span className="micro text-muted tabular-nums">
