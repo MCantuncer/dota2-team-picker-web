@@ -35,14 +35,14 @@ describe("dueCard", () => {
 });
 
 describe("isPoolCardHidden", () => {
-  it("hides on the draft and the sign in and join pages", () => {
-    for (const path of ["/draft", "/draft/abc", "/login", "/signup", "/invite/0123", "/join"]) {
+  it("hides on the draft, the sign in and join pages, and My Heroes, which lists the suggestions itself", () => {
+    for (const path of ["/draft", "/draft/abc", "/login", "/signup", "/invite/0123", "/join", "/my-heroes"]) {
       expect(isPoolCardHidden(path)).toBe(true);
     }
   });
 
   it("shows elsewhere", () => {
-    for (const path of ["/", "/my-heroes", "/party", "/drafts", "/reports/1"]) expect(isPoolCardHidden(path)).toBe(false);
+    for (const path of ["/", "/friends", "/party", "/meta", "/reports/1"]) expect(isPoolCardHidden(path)).toBe(false);
   });
 });
 

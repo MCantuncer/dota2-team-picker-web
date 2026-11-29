@@ -1,7 +1,8 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { Hero } from "@/lib/heroes";
+import { onPoolCardAnswered } from "@/lib/pool-cards";
 import { NO_SUPPORT_COPY, type SupportCopy } from "@/lib/support-copy";
 import { PositionHeroes } from "./position-heroes";
 
@@ -56,11 +57,15 @@ describe("PositionHeroes suggestions", () => {
     expect(screen.getByLabelText("Suggestion from your games")).toBeInTheDocument();
   });
 
-  it("Add Hero adds it to the position and turns the position on", async () => {
+  it("Add Hero adds it to the position, turns the position on and tells the corner card", async () => {
+    const answered = vi.fn();
+    const stop = onPoolCardAnswered("c1", answered);
+    onTestFinished(stop);
     show();
     await userEvent.click(within(screen.getByRole("group", { name: "From Your Games" })).getByRole("button", { name: "Add Hero" }));
     expect(rpc).toHaveBeenCalledWith("answer_pool_suggestion", { card: "c1", answer: "yes" });
     expect(screen.queryByRole("group", { name: "From Your Games" })).not.toBeInTheDocument();
+    expect(answered).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: /^Remove Monkey King from / })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Use in drafts" })).toBeChecked();
   });
