@@ -253,7 +253,7 @@ describe("GameStoryPanel", () => {
     expect(fold).toHaveTextContent("Who Hurts You Tank who soaks your damage in your lane, guessed, and 1 more");
     fireEvent.click(fold);
     const tiles = within(screen.getByRole("region", { name: "Who Hurts You" })).getAllByRole("listitem");
-    expect(tiles[0]).toHaveTextContent("In Your Lane, GuessedTank who soaks your damageHero 9Don't focus them.");
+    expect(tiles[0]).toHaveTextContent("Tank who soaks your damageHero 9In Your Lane, GuessedDon't focus them.");
     expect(tiles[1]).toHaveTextContent("HexHero 8No spells, no items.Buy Black King Bar, around 17 min.");
   });
 
