@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { isPoolCardHidden, POSITION_WORDS, type PoolCard } from "@/lib/pool-cards";
 import { createClient } from "@/lib/supabase/client";
+import { dockedRoom } from "./docked-room";
 import { Icon } from "./icon";
 
 type Answer = "yes" | "no" | "later";
@@ -52,6 +53,7 @@ export function HeroPoolCard({ card, heroName, heroImage }: { card: PoolCard; he
 
   return (
     <section
+      ref={dockedRoom}
       aria-labelledby="pool-card-title"
       onKeyDown={(e) => {
         if (e.key === "Escape" && state === "open" && !busy) void answer("later");

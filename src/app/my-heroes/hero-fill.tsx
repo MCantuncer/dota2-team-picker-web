@@ -129,13 +129,13 @@ export function FillButton({ place = "heading", primary = false }: { place?: "he
   if (place === "heading" && (state === "no_games" || state === "too_few" || state === "failed")) return null;
   const running = state === "running";
   return (
-    <div className="flex flex-wrap items-center gap-3" data-tour="my-heroes-fill">
+    <div className={`flex flex-wrap items-center gap-3 ${place === "heading" ? "max-sm:w-full" : ""}`} data-tour="my-heroes-fill">
       {readyAt && now && !running && <span className="text-sm text-muted">{againAt(readyAt, now)}</span>}
       <button
         type="button"
         onClick={start}
         disabled={running || readyAt !== null}
-        className={`btn ${primary ? "btn-primary" : "btn-secondary"}`}
+        className={`btn ${primary ? "btn-primary" : "btn-secondary"} ${place === "heading" ? "max-sm:flex-1" : ""}`}
       >
         {!primary && (
           <span className="text-accent">

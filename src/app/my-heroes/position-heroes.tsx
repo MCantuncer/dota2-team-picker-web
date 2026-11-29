@@ -4,7 +4,6 @@ import { type ReactNode, useMemo, useRef, useState } from "react";
 import { HeroPortrait } from "@/components/hero-frame";
 import { PositionIcon } from "@/components/position-icon";
 import { roleTile } from "@/components/role-tile";
-import { HeroSearch } from "@/lib/hero-search";
 import type { Hero } from "@/lib/heroes";
 import type { PoolCard } from "@/lib/pool-cards";
 import { createClient } from "@/lib/supabase/client";
@@ -12,6 +11,7 @@ import { NO_SUPPORT_COPY, readSupportLists, supportAddedByAnswer, type SupportCo
 import { type FillNumbers, readTopAnswer, TOP_SIZE, topError, topFirst } from "@/lib/top-heroes";
 import { Icon } from "@/components/icon";
 import { HeroCard, ReplaceTopCard, TopStar } from "./hero-card";
+import { HeroGridSheet } from "./hero-grid-sheet";
 import { useReportPool } from "./pool-stage";
 
 const POSITIONS = [
@@ -21,16 +21,10 @@ const POSITIONS = [
   { n: 4, name: "Soft Support" },
   { n: 5, name: "Hard Support" },
 ];
-const ATTRS = [
-  { key: "str", name: "Strength" },
-  { key: "agi", name: "Agility" },
-  { key: "int", name: "Intelligence" },
-  { key: "all", name: "Universal" },
-];
 
 /**
- * A row of position tabs, then the heroes for the selected position. Typing filters the hero
- * grid and Enter adds the top match; clicking a portrait adds or removes it. Everything saves at once.
+ * A row of position tabs, then the heroes for the selected position. Add Heroes opens the Hero Grid Sheet with
+ * every hero, where a click adds or removes one; the page itself lists only the pool. Everything saves at once.
  */
 export function PositionHeroes({
   userId,
@@ -65,13 +59,14 @@ export function PositionHeroes({
   initialCopiedFrom?: Record<string, number>;
 }) {
   const supabase = useMemo(() => createClient(), []);
-  const search = useMemo(() => new HeroSearch(heroes), [heroes]);
   const byId = useMemo(() => new Map(heroes.map((h) => [h.id, h])), [heroes]);
   const [played, setPlayed] = useState(() => new Set(initialPositions));
   const [picks, setPicks] = useState(initialHeroes);
   useReportPool(picks);
   const [active, setActive] = useState(initialPositions.length ? Math.min(...initialPositions) : 1);
-  const [query, setQuery] = useState("");
+  /** The Hero Grid Sheet is open on the active position. */
+  const [adding, setAdding] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [cards, setCards] = useState(suggestions);
   const [answering, setAnswering] = useState<string | null>(null);
@@ -88,8 +83,6 @@ export function PositionHeroes({
   const chosen = picks[active] ?? [];
   const activeTop = (tops[active] ?? []).filter((id) => chosen.includes(id));
   const shown = topFirst(chosen, activeTop);
-  const matches = query.trim() ? search.find(query, new Set(), 200) : null;
-  const matchIds = matches ? new Set(matches.map((h) => h.id)) : null;
 
   const report = (what: string) => (res: { error: unknown }) => setError(res.error ? `Could not save ${what}. Please try again.` : null);
 
@@ -261,7 +254,23 @@ export function PositionHeroes({
               {options}
             </div>
           </div>
-          {headingAction}
+          <div className="flex flex-wrap items-center gap-3 max-sm:w-full">
+            {headingAction}
+            <button
+              ref={addButton}
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => {
+                setOpenHero(null);
+                setAdding(true);
+              }}
+              className="btn btn-primary max-sm:w-full"
+              data-tour="my-heroes-search"
+            >
+              <Icon name="plus" />
+              Add Heroes
+            </button>
+          </div>
         </div>
 
         <div className="flex min-h-12 flex-wrap gap-2" data-tour={chosen.length > 0 ? "my-heroes-list" : undefined}>
@@ -394,63 +403,22 @@ export function PositionHeroes({
           </div>
         )}
 
-        <div className="flex items-center gap-3 border-t border-line pt-4" data-tour="my-heroes-search">
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && matches?.[0]) {
-                e.preventDefault();
-                if (!chosen.includes(matches[0].id)) toggleHero(matches[0].id);
-                setQuery("");
-              } else if (e.key === "Escape") setQuery("");
-            }}
-            placeholder="Search, e.g. am, wk, cm"
-            aria-label="Search heroes"
-            autoFocus
-            className="field w-full max-w-xs"
-          />
-          {matches?.[0] && (
-            <span className="text-xs text-muted">
-              <kbd className="kbd">Enter</kbd> adds {matches[0].name}
-            </span>
-          )}
-        </div>
-        {error && <p className="text-sm text-dire">{error}</p>}
+        {error && !adding && <p className="text-sm text-dire">{error}</p>}
 
-        {ATTRS.map((attr) => {
-          const list = heroes.filter((h) => h.primaryAttr === attr.key && (!matchIds || matchIds.has(h.id)));
-          if (!list.length) return null;
-          return (
-            <div key={attr.key} className="flex flex-col gap-2">
-              <h3 className="label-caps">{attr.name}</h3>
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-1.5">
-                {list.map((h) => {
-                  const on = chosen.includes(h.id);
-                  return (
-                    <li key={h.id}>
-                      <button
-                        onClick={() => toggleHero(h.id)}
-                        aria-pressed={on}
-                        title={h.name}
-                        aria-label={h.name}
-                        className={`relative block w-full ${on ? "" : "opacity-55 hover:opacity-100"}`}
-                      >
-                        <HeroPortrait portrait={h.image} size={43} className={on ? "[--cut-edge:var(--accent)]!" : ""} />
-                        {on && (
-                          <span className="num absolute top-0.5 left-0.5 rounded-md bg-accent px-1 text-xs font-semibold leading-4 text-on-accent">
-                            {shown.indexOf(h.id) + 1}
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          );
-        })}
+        {adding && (
+          <HeroGridSheet
+            roleName={pos.name}
+            heroes={heroes}
+            chosen={chosen}
+            order={shown}
+            error={error}
+            onToggle={toggleHero}
+            onClose={() => {
+              setAdding(false);
+              addButton.current?.focus();
+            }}
+          />
+        )}
       </section>
     </div>
   );

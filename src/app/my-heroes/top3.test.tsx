@@ -127,7 +127,9 @@ describe("My Heroes Top 5", () => {
     rpc.mockResolvedValue({ data: { heroes: { "4": [], "5": [] }, support_copy: null, support_copy_from: null }, error: null });
     show([14]);
     await userEvent.click(screen.getByRole("button", { name: "Remove Pudge from Mid" }));
-    await userEvent.click(screen.getByRole("button", { name: "Pudge" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add Heroes" }));
+    // jsdom has no showModal, so the open sheet counts as hidden there.
+    await userEvent.click(screen.getByRole("button", { name: "Pudge", hidden: true }));
     expect(chip("Pudge")).not.toHaveAccessibleName(/in your Top 5/);
   });
 
