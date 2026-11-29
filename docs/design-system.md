@@ -136,7 +136,7 @@ or class in its own small PR, then use it.
 
 A reading page opens with the Stage, `PageStage` (`src/components/page-stage.tsx`), and says its finding first:
 
-- **Name line**: the page's name in 14px semibold with short facts beside it (the patch chip, the day, how many
+- **Name line**: the page's name in 14px semibold with short facts beside it (the patch number in copper, the day, how many
   games the numbers come from).
 - **Title**: the finding, calculated from the page's data on every load and Title Cased ("Meepo Leads Mid at
   57.0%"). It is the `h1`; the page's name is read before it for screen readers. 40px from `sm`, 28px on a phone.
@@ -197,8 +197,10 @@ A flag is a short word on a hero, a pick or a line: Top Carry, Rising, Your Best
 - **The mark's shape says the kind**, so it reads without its color: a star for a best (Top Carry, Most Picked,
   Your Best), a triangle up or down for a move (Rising, Up 3.1 Since 7.41, Falling but Strong), a bar for steady, a
   diamond for a note (New).
-- **Color by kind**: copper for a best and a note, green for a rise, red for a fall, and for steady a grey mark with
-  the word in the text color. A best that is about winning is green (Highest Win Rate), set with `tone`.
+- **Color by kind**: copper for a best and a note, green for a rise, red for a fall, amber for a warning, and for
+  steady a grey mark with the word in the text color. A best that is about winning is green (Highest Win Rate), set with `tone`.
+- **A flag with a symbol of its own shows it in place of the mark** (`icon`): the warning sign of Risk and Weak
+  Here, the lane mark of In Team Plan, a play style's icon, a team's faces.
 - **A flag takes the text size of its line**, and its mark grows with it. It sits in a line of text, never on hero
   art, where bare text cannot be read.
 - **What is not a flag**: a flag that can be pressed is a small button (`.btn-sm`); a version or a count is plain
@@ -298,10 +300,10 @@ The Team Plan on /draft (`app/draft/team-plan.tsx`, `app/draft/super-team.tsx`) 
   The right column, Why This Hero, is every reason the engine gives, one line each: an icon for its kind, the number
   bold first, the words, a 20px face before each hero it names. From 1024px one row; below that the reasons go under
   the hero. Cards in the lane share one height, spare space at the bottom.
-- **Pick First** is the only copper: the node, the chip and the filled Picked button of that one card.
+- **Pick First** is the only copper: the node, the flag and the filled Picked button of that one card.
 - **Another Super Team** forks off the lane at the bottom (dashed, 45 degrees): points behind, why, the heroes that
   differ as small render tiles, and Show Why for its own reasons and the team needs that differ.
-- **Why This Is a Super Team** beside the lane from 1280px, under it below that: the style chip and plan line, Pair
+- **Why This Is a Super Team** beside the lane from 1280px, under it below that: the style's icon and name as a flag and the plan line, Pair
   Frames (two heroes in one Lane Cut split by the lane, a neutral centre node with the relation icon, never copper) for
   the best pair, the edge against the enemy picks and the key combo, any other engine line, then Team Needs: a row per
   need with the faces covering it, amber with the triangle when missing.
@@ -328,8 +330,9 @@ My Picks on /draft is the Pick Strip (`app/draft/pick-strip.tsx`) on the same mi
   green or Dire red, and the card spells it out ("+1.2% win chance").
 - **Strength** is five rising bars beside the score: where the hero stands among every hero for the position in this
   draft, in fifths (five bars for the top fifth). Red when the score is below 0. The legend sits in the lane's head.
-- **On the art**: only the Best label (top right) and the risk mark (bottom left: the warning icon and the enemy's
-  face); both sit beside the name on a phone. Up 1, New and Outside Pool are a chip beside the name.
+- **Flags under the name, none on the art**: Best or Your Best (star), Up 1 (triangle), New and Outside Pool
+  (diamond), and the risk mark (the warning icon and the enemy's face). On a tile they have the line under the name,
+  so every tile's flags sit at one height; on a phone's row they follow the name. The art keeps only its number.
 - **The label** on the first tile is Best when no hero for the position scores higher, else Your Best. The open card
   has the full label: Best Pick Right Now (Clear Best Pick when the gap beats the error), or Best of Your Heroes
   (Clear Best of Your Heroes) when another hero scores higher. A label never contradicts the place line.
@@ -347,7 +350,7 @@ My Picks on /draft is the Pick Strip (`app/draft/pick-strip.tsx`) on the same mi
   counters and synergy, tags as sentences, hard counters as risks with the points they would cost, risks last on the
   amber band.
 - **Score Parts** are centred bars: a positive part grows right in green, a negative one left in Dire red.
-- **Risk** is amber on a good pick with one bad matchup: the mark on the tile, and on the card the chip with the
+- **Risk** is amber on a good pick with one bad matchup: the mark on the tile, and on the card an amber flag with the
   warning icon, the word, the enemy's face and name. **Weak Here** is only for a hero whose whole score is below 0,
   so it shows only on a card.
 - The hero from **outside the pool** is a dashed tile after the list; its card starts with the engine's line on it.
@@ -355,7 +358,7 @@ My Picks on /draft is the Pick Strip (`app/draft/pick-strip.tsx`) on the same mi
   box (face, name, score in Dire red, and the score part that sinks each, with the enemy when it is the matchups)
   instead of a tile each. Each still opens its card. The first hero always keeps its tile, even below 0.
 - The **Score Ladder** view is every listed score with the band the data could be off by.
-- **New patch**: in a patch's first days a copper chip beside the page title says the patch and its day ("7.42 Day
+- **New patch**: in a patch's first days a small button beside the page title says the patch and its day ("7.42 Day
   3") and opens the notice under the board. The notice is closed at the start, so it costs the page no height.
 
 ## Per Player
@@ -371,8 +374,8 @@ who still has to pick:
   (Up 1 or New, Risk, Weak Here, Outside Pool), score and place, the verdict against the first, every reason, Score
   Parts, then Picked (secondary) and an icon Banned. Cards in a row share one height, spare space at the bottom.
   Reasons, tags and titles use the player's name.
-- **In Team Plan** is a neutral chip with the lane mark on the hero the plan chose for the seat. The plan's **Pick
-  First** is the only copper card: the ring, the node, the chip and the filled Picked.
+- **In Team Plan** is a neutral flag with the lane mark on the hero the plan chose for the seat. The plan's **Pick
+  First** is the only copper card: the ring, the node, the flag and the filled Picked.
 - The proven **outsider** takes the next free cell as the dashed card, under that player's section.
 
 ## Your Game
@@ -426,7 +429,7 @@ short: each step is a screen of its own.
 Game On (`app/draft/game-on-stage.tsx`, wording in `lib/draft-verdict.ts`) is the Draft page's second scene. The
 tenth hero opens it by itself: the picking tools step aside and the page opens as a reading page does, with a Stage.
 
-- **The Stage.** Name line: Game On, the patch chip, the player's role and the rank. Title: the draft's finding from
+- **The Stage.** Name line: Game On, the patch number, the player's role and the rank. Title: the draft's finding from
   its own numbers (`draftVerdictTitle`): what drafts like the player's won when the snapshot has it, else the checked
   win chance, else the edge in points (`Enemy Favored by 8.0 Points`). Line: the player's own lane with real lane
   results (`laneLine`), left out when the plan has no lane for them.

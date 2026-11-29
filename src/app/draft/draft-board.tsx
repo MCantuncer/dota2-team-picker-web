@@ -1,5 +1,6 @@
 "use client";
 
+import { Flag } from "@/components/flag";
 import { Icon } from "@/components/icon";
 import { PositionIcon } from "@/components/position-icon";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -1005,10 +1006,10 @@ export function DraftBoard({
               line={laneLine(gamePlan.lanes, picksByPosition[myPosition - 1] ?? null, (id) => hero(id).name)}
               facts={
                 <>
-                  {patchName && <span className="chip chip-accent num">{patchName}</span>}
+                  {patchName && <span className="num font-semibold text-accent">{patchName}</span>}
                   {!notPlaying && <PositionLabel position={myPosition} size={14} iconClassName="text-muted" />}
                   <span>{rank ? RANKS[rank - 1] : party ? PLANNER_RANK.name : ALL_RANKS.name}</span>
-                  {party && <span className="chip chip-accent micro">Party</span>}
+                  {party && <Flag kind="note">Party</Flag>}
                 </>
               }
               ours={doneOurs}
@@ -1053,7 +1054,11 @@ export function DraftBoard({
           <div className="grid gap-x-8 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-center lg:gap-y-4">
             <div className="flex items-center gap-3 lg:col-start-1 lg:row-start-1">
               <h1 className="text-xl leading-8 font-semibold tracking-tight text-fg">Draft</h1>
-              {party && <span className="chip chip-accent micro">Party</span>}
+              {party && (
+                <Flag kind="note" className="text-xs">
+                  Party
+                </Flag>
+              )}
               {newPatch && <PatchChip notice={newPatch} isOpen={showPatch} onToggle={() => setShowPatch(!showPatch)} />}
             </div>
             <div className="flex flex-wrap items-center gap-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:justify-end lg:self-start">

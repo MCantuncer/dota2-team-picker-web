@@ -1,3 +1,4 @@
+import { Flag } from "@/components/flag";
 import { HeroArt, HeroStage, LaneMark, type HeroArtPlacement } from "@/components/hero-frame";
 import { Icon, type IconName } from "@/components/icon";
 import type { Style } from "@/lib/engine/gameplan";
@@ -117,11 +118,10 @@ export function SuperTeamPanel({
           </div>
           {line && (
             <p className="flex items-start gap-2.5 text-sm text-muted">
-              <span className="chip micro h-6 shrink-0 gap-1.5 px-2 text-fg">
-                <Icon name={plan.style ? STYLE_ICONS[plan.style.key] : "layers"} />
+              <Flag kind="note" tone="plain" icon={<Icon name={plan.style ? STYLE_ICONS[plan.style.key] : "layers"} />} className="shrink-0 leading-5">
                 {plan.style?.label ?? label}
-              </span>
-              <span className="pt-0.5">{capitalize(line)}</span>
+              </Flag>
+              <span>{capitalize(line)}</span>
             </p>
           )}
         </div>

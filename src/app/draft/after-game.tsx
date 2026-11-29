@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { OpenDotaButton } from "@/components/external-button";
+import { Flag } from "@/components/flag";
 import { Icon } from "@/components/icon";
 import { useState } from "react";
 
@@ -41,7 +42,7 @@ export function AfterGame({
       </h2>
       {result ? (
         <p className="flex flex-wrap items-center gap-2 text-sm">
-          <span className={`chip micro ${result.won ? "text-radiant" : "text-dire"}`}>{result.won ? "Won" : "Lost"}</span>
+          <Flag kind={result.won ? "up" : "down"}>{result.won ? "Won" : "Lost"}</Flag>
           <Link href={`/reports/${result.draftId}`} className="btn btn-secondary btn-sm">
             <Icon name="chart" />
             Read the Report

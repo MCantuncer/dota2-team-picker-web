@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { Flag } from "@/components/flag";
 import { Icon } from "@/components/icon";
 import type { DraftEntry } from "@/lib/draft";
 import type { Side } from "@/lib/draft-reader/geometry";
@@ -142,9 +143,9 @@ export function useDotaScreen({
           </button>
         ) : (
           <span className="flex items-center gap-2">
-            <span className={`chip micro ${watch.state === "on" ? "chip-accent" : ""}`}>
+            <Flag kind="note" tone={watch.state === "on" ? "accent" : "plain"} className="text-xs">
               {WATCH_LABEL[watch.state]}
-            </span>
+            </Flag>
             <button onClick={watch.stop} className="btn btn-ghost btn-sm">
               Stop
             </button>

@@ -163,9 +163,9 @@ describe("PerPlayerLane", () => {
   it("marks the plan's hero per seat and makes only the plan's Pick First copper", () => {
     lane({ onPicked: vi.fn(), onBanned: vi.fn() });
     const invoker = screen.getByRole("article", { name: "Invoker" });
-    expect(within(invoker).getByText("Pick First")).toHaveClass("chip-accent");
+    expect(within(invoker).getByText("Pick First")).toHaveClass("text-accent");
     expect(within(invoker).getByText("Pick First")).toHaveAttribute("title", expect.stringContaining("62% chance the enemy takes it"));
-    expect(within(invoker).getByText("In Team Plan")).not.toHaveClass("chip-accent");
+    expect(within(invoker).getByText("In Team Plan")).toHaveClass("text-fg");
     expect(within(screen.getByRole("article", { name: "Mars" })).getByText("In Team Plan")).toBeInTheDocument();
     expect(within(screen.getByRole("article", { name: "Axe" })).queryByText("In Team Plan")).toBeNull();
 

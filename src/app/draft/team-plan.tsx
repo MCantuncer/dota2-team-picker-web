@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { Flag } from "@/components/flag";
 import { HeroArt, HeroFace, HeroStage, type HeroArtPlacement } from "@/components/hero-frame";
 import { Icon, type IconName } from "@/components/icon";
 import { PositionIcon } from "@/components/position-icon";
@@ -347,9 +348,9 @@ export function PositionCard({
     </span>
   ) : (
     !slot.inPool && (
-      <span className="chip micro" title="Every one of this player's heroes for this position is taken">
+      <Flag kind="note" tone="plain" title="Every one of this player's heroes for this position is taken" className="text-xs">
         Outside Pool
-      </span>
+      </Flag>
     )
   );
   const actions = slot.locked ? (
@@ -415,7 +416,9 @@ export function PositionCard({
             {slot.name}
           </h3>
           {isNow && (
-            <span className="chip chip-accent micro shrink-0">Pick First</span>
+            <Flag kind="best" className="shrink-0 text-xs">
+              Pick First
+            </Flag>
           )}
         </div>
         <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">

@@ -16,7 +16,7 @@ export function PatchChip({ notice, isOpen, onToggle }: { notice: PatchNotice; i
       aria-expanded={isOpen}
       aria-controls={PATCH_NOTICE_ID}
       onClick={onToggle}
-      className="chip chip-accent h-7 cursor-pointer gap-1.5 px-2.5 text-sm"
+      className="btn btn-secondary btn-sm gap-1.5 text-accent"
     >
       <span className="sr-only">New Patch</span> <span className="num font-semibold">{newest.name}</span> <span>Day {newest.day}</span>
       <span aria-hidden className={`transition-transform ${isOpen ? "rotate-180" : ""}`}>
