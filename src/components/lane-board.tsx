@@ -1,5 +1,6 @@
 import type { LanePlan, LaneVerdict, PairTactics, PlayerPlan } from "@/lib/engine/game-plan";
 import type { PairLane } from "@/lib/engine/lane-odds";
+import type { FlagKind } from "./flag";
 import { HeroArt, HeroStage, type HeroArtPlacement } from "./hero-frame";
 import { PositionLabel } from "./position-label";
 
@@ -13,7 +14,8 @@ interface Art {
 export const ENEMY_POSITIONS: Record<string, number[]> = { "Safe lane": [3, 4], Mid: [2], "Off lane": [1, 5] };
 export const LANE_TITLES: Record<string, string> = { "Safe lane": "Safe Lane", Mid: "Mid", "Off lane": "Off Lane" };
 export const VERDICT_WORDS: Record<LaneVerdict, string> = { win: "Won", even: "Even", hard: "Hard" };
-export const VERDICT_CHIPS: Record<LaneVerdict, string> = { win: "bg-radiant-tint text-radiant", even: "bg-raised text-muted", hard: "bg-dire-tint text-dire" };
+/** A lane's verdict as a flag: a lane won points up in green, a hard lane down in red, an even lane is the steady bar. */
+export const VERDICT_KINDS: Record<LaneVerdict, FlagKind> = { win: "up", even: "steady", hard: "down" };
 
 /** One placement for both versus frames, so the two faces meet at the same height and scale. */
 const VERSUS_ART: HeroArtPlacement = { width: 300, at: [0.5, 0.42] };

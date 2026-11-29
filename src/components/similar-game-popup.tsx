@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { finishedBuys, type SimilarGame } from "@/lib/engine/similar-games";
 import type { ItemInfo } from "@/lib/engine/types";
 import { OpenDotaButton } from "./external-button";
+import { Flag } from "./flag";
 import { HeroFace } from "./hero-frame";
 import { Icon } from "./icon";
 import { Faces, minutes } from "./similar-game-tiles";
@@ -58,11 +59,9 @@ export function GamePopup({ game: g, hero, enemies, allies, heroName, icons, ite
           <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <span className="text-lg font-semibold">{heroName(hero)}</span>
             <span className="flex items-center gap-3">
-              <span
-                className={`chip h-6 px-2 text-sm font-medium shadow-none ${g.won ? "bg-radiant-tint text-radiant" : "bg-dire-tint text-dire"}`}
-              >
+              <Flag kind={g.won ? "up" : "down"} className="text-sm">
                 {g.won ? "Won" : "Lost"}
-              </span>
+              </Flag>
               <span className="num text-base">{minutes(g.duration)} Min</span>
             </span>
           </span>

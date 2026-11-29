@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import type { DraftThreat, ThreatLane } from "@/lib/engine/threat-plan";
 import type { StairStep } from "@/lib/engine/threat";
 import type { Snapshot } from "@/lib/engine/types";
+import { Flag } from "./flag";
 import { HeroArt, HeroFace, HeroStage, LaneMark, type HeroArtPlacement } from "./hero-frame";
 import { Icon, type IconName } from "./icon";
 import { ItemBand, ItemButton } from "./item-card";
@@ -93,7 +94,11 @@ function Bars({ steps, names, now, label }: { steps: StairStep[]; names: string[
             />
           </div>
           <span className={`micro ${now === i ? "font-semibold text-fg" : "text-muted"}`}>{names[i]}</span>
-          {now === i && <span className="chip micro chip-accent self-start font-semibold whitespace-nowrap">Your Team</span>}
+          {now === i && (
+            <Flag kind="note" className="self-start text-xs whitespace-nowrap">
+              Your Team
+            </Flag>
+          )}
         </div>
       ))}
     </div>

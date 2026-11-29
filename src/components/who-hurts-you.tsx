@@ -3,6 +3,7 @@ import type { EnemyNote, ThreatRow } from "@/lib/engine/enemy-list";
 import type { PlayerPlan } from "@/lib/engine/game-plan";
 import type { BuildItem, Threat } from "@/lib/engine/item-build";
 import { sentence } from "./build-path";
+import { Flag } from "./flag";
 import { Fold } from "./fold";
 import { HeroArt, HeroFace, HeroStage, type HeroArtPlacement } from "./hero-frame";
 import { ItemBand, ItemButton } from "./item-card";
@@ -173,7 +174,11 @@ function Tile({ row, note, answer, heroName, icons, cards }: Art & { row: Threat
         )}
       </HeroStage>
       <div className={`flex min-w-0 flex-col items-start gap-1 ${cards.head}`}>
-        {lane && <span className="chip h-6 bg-dire-tint px-2 text-xs font-medium text-dire shadow-none">{lane.laneSure ? "In Your Lane" : "In Your Lane, Guessed"}</span>}
+        {lane && (
+          <Flag kind="note" tone="bad" className="text-xs">
+            {lane.laneSure ? "In Your Lane" : "In Your Lane, Guessed"}
+          </Flag>
+        )}
         <b className="text-base font-semibold text-fg">{title}</b>
         <span className="text-sm text-muted">
           {row.enemies.map((e) => heroName(e.heroId)).join(", ")}
