@@ -129,9 +129,10 @@ export function FriendsBoard({
             {rest.length ? (
               rest.map((f) => <FriendRow key={f.id} friend={f} selected={f.id === selected?.id} now={now} />)
             ) : (
-              <p className="px-4 py-3 text-sm text-muted">
+              // A list holds only items, so the note is one: a paragraph straight inside the list fails screen readers.
+              <li className="px-4 py-3 text-sm text-muted">
                 {inParty.length ? "Everyone is in your party." : "No friends yet. Share your friend link, or add players from your Stacks."}
-              </p>
+              </li>
             )}
           </Group>
           {sent.length > 0 && (

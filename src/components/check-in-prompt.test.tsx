@@ -68,6 +68,12 @@ describe("CheckInPrompt", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Your answer wasn't saved. Try again.");
   });
 
+  it("still asks on My Heroes, where only the hero pool card stays away", () => {
+    pathname = "/my-heroes";
+    show();
+    expect(screen.getByRole("region", { name: "How Did It Go?" })).toBeInTheDocument();
+  });
+
   it("the site-wide card stays off the Draft page, which shows its own and hears when it is done", async () => {
     pathname = "/draft";
     const { unmount } = show();

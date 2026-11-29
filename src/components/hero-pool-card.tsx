@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { isPoolCardHidden, onPoolCardAnswered, POSITION_WORDS, type PoolCard } from "@/lib/pool-cards";
+import { isPoolAskedOnPage, isPoolCardHidden, onPoolCardAnswered, POSITION_WORDS, type PoolCard } from "@/lib/pool-cards";
 import { createClient } from "@/lib/supabase/client";
 import { dockedRoom } from "./docked-room";
 import { Icon } from "./icon";
@@ -36,7 +36,7 @@ export function HeroPoolCard({ card, heroName, heroImage }: { card: PoolCard; he
   // Answered on My Heroes, where this card stays away: do not ask again on the next page.
   useEffect(() => onPoolCardAnswered(card.id, () => setState("gone")), [card.id]);
 
-  if (state === "gone" || isPoolCardHidden(pathname)) return null;
+  if (state === "gone" || isPoolCardHidden(pathname) || isPoolAskedOnPage(pathname)) return null;
 
   const answer = async (choice: Answer) => {
     setBusy(true);

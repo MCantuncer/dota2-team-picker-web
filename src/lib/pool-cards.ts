@@ -32,15 +32,20 @@ export const POSITION_WORDS: Record<number, string> = {
   5: "hard support",
 };
 
-/**
- * Pages where a card would get in the way: the draft, the sign in and join flows, and My Heroes, which
- * already lists every suggestion on its position, so a card there would ask the same thing twice.
- */
-const HIDDEN_PREFIXES = ["/draft", "/login", "/signup", "/invite", "/join", "/my-heroes"];
+/** Pages where a card would get in the way: the draft, and the sign in and join flows. */
+const HIDDEN_PREFIXES = ["/draft", "/login", "/signup", "/invite", "/join"];
 
-/** True on pages that never show a card. */
+/** True on pages that never show a docked card (the hero pool card, the game check-in away from the draft). */
 export function isPoolCardHidden(pathname: string): boolean {
   return HIDDEN_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
+/**
+ * True on My Heroes, which lists every suggestion on its position: the hero pool card there would ask the same
+ * thing twice. Only that card stays away; the game check-in still shows, and Your Games under it still gets the card.
+ */
+export function isPoolAskedOnPage(pathname: string): boolean {
+  return pathname === "/my-heroes";
 }
 
 /**

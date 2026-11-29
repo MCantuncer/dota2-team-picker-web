@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueCard, heroListsKey, isPoolCardHidden, liveCards, type PoolCardRow } from "./pool-cards";
+import { dueCard, heroListsKey, isPoolAskedOnPage, isPoolCardHidden, liveCards, type PoolCardRow } from "./pool-cards";
 
 const NOW = Date.parse("2026-11-03T12:00:00Z");
 const row = (over: Partial<PoolCardRow> = {}): PoolCardRow => ({
@@ -35,14 +35,21 @@ describe("dueCard", () => {
 });
 
 describe("isPoolCardHidden", () => {
-  it("hides on the draft, the sign in and join pages, and My Heroes, which lists the suggestions itself", () => {
-    for (const path of ["/draft", "/draft/abc", "/login", "/signup", "/invite/0123", "/join", "/my-heroes"]) {
+  it("hides on the draft and the sign in and join pages", () => {
+    for (const path of ["/draft", "/draft/abc", "/login", "/signup", "/invite/0123", "/join"]) {
       expect(isPoolCardHidden(path)).toBe(true);
     }
   });
 
   it("shows elsewhere", () => {
-    for (const path of ["/", "/friends", "/party", "/meta", "/reports/1"]) expect(isPoolCardHidden(path)).toBe(false);
+    for (const path of ["/", "/my-heroes", "/party", "/drafts", "/reports/1"]) expect(isPoolCardHidden(path)).toBe(false);
+  });
+});
+
+describe("isPoolAskedOnPage", () => {
+  it("is My Heroes alone, where the suggestions are listed", () => {
+    expect(isPoolAskedOnPage("/my-heroes")).toBe(true);
+    for (const path of ["/", "/my-heroes/games", "/my-heroes/games/12", "/friends", "/draft", "/meta"]) expect(isPoolAskedOnPage(path)).toBe(false);
   });
 });
 
