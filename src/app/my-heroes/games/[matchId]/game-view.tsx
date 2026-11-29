@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Flag } from "@/components/flag";
 import { HeroFace } from "@/components/hero-frame";
 import { HeroRender } from "@/components/hero-render";
 import { Icon, type IconName } from "@/components/icon";
@@ -379,13 +380,14 @@ function Deaths({
                   <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-fg">
                     {d.killerHeroId ? name(d.killerHeroId) : "Creeps or a tower"}
                     {d.isKillerFromMid && (
-                      <span className="rounded-md bg-dire-tint px-2 py-0.5 text-xs text-dire">Rotation from Mid</span>
+                      <Flag kind="note" tone="bad" className="text-xs">
+                        Rotation from Mid
+                      </Flag>
                     )}
                     {d.buildingsLost.length > 0 && (
-                      <span className="flex items-center gap-1.5 rounded-md bg-dire-tint px-2 py-0.5 text-xs text-dire">
-                        <Icon name="castle" />
+                      <Flag kind="note" tone="bad" icon={<Icon name="castle" />} className="text-xs">
                         Lost while dead: {d.buildingsLost.map(buildingName).join(", ")}
-                      </span>
+                      </Flag>
                     )}
                   </span>
                   <span className="num col-start-3 text-sm text-muted sm:col-start-auto sm:text-right">

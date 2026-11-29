@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Avatar } from "@/components/account-menu";
+import { Flag } from "@/components/flag";
 import { HeroFace, HeroPortrait } from "@/components/hero-frame";
 import { Icon } from "@/components/icon";
-import { PositionIcon } from "@/components/position-icon";
-import { POSITION_NAMES } from "@/lib/draft";
+import { PositionLabel } from "@/components/position-label";
 import { RankMedal } from "@/components/rank-medal";
 import type { HeroArt } from "@/components/stacks/stack-lineup";
 import { bestPair, gameModeName, signatureHeroes, winPercent, type Friend, type SharedGame } from "@/lib/friends";
@@ -62,9 +62,14 @@ export function FriendDetail({
             return (
               <div key={r.heroId} className={`relative overflow-hidden bg-bg ${i > 0 ? "border-l-2 border-surface" : ""} ${i === 2 ? "max-sm:hidden" : ""}`}>
                 {art.image && <Image src={art.image} alt="" fill sizes="(min-width: 1024px) 18rem, 50vw" className="object-cover" />}
-                <span aria-hidden className="absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-b from-transparent to-bg/90" />
-                {i === 0 && <span className="chip absolute top-2.5 left-2.5 text-xs font-semibold text-fg">{f.shared ? "Most Played" : "Most Played With You"}</span>}
+                <span aria-hidden className="absolute inset-x-0 bottom-0 h-4/5 bg-linear-to-b from-transparent via-bg/75 to-bg/90" />
                 <span className="absolute bottom-2 left-3 flex flex-col">
+                  {/* On the dark foot of the art with the name, never on the bare art. */}
+                  {i === 0 && (
+                    <Flag kind="best" className="mb-0.5 text-xs">
+                      {f.shared ? "Most Played" : "Most Played With You"}
+                    </Flag>
+                  )}
                   <span className="text-sm font-semibold text-fg">{art.name}</span>
                   <span className="text-xs text-muted">
                     <span className="num font-medium">{r.games}</span> {r.games === 1 ? "game" : "games"}
@@ -96,10 +101,7 @@ export function FriendDetail({
               </span>
             )}
             {f.positions.map((p) => (
-              <span key={p} className="chip h-6 gap-1.5 pl-1">
-                <PositionIcon position={p} size={16} />
-                {POSITION_NAMES[p - 1]}
-              </span>
+              <PositionLabel key={p} position={p} size={16} />
             ))}
             {lastGame && <span className="text-muted">Last game {lastGame}</span>}
           </div>

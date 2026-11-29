@@ -10,7 +10,7 @@ import { placeOf, SECTIONS, waitingIn, type Waiting } from "./sections";
 export function NavBadge({ count }: { count?: number }) {
   if (!count) return null;
   return (
-    <span className="ml-1.5 rounded-md bg-accent px-1.5 py-px text-xs font-semibold tabular-nums text-on-accent">
+    <span className="ml-1.5 text-sm font-semibold tabular-nums text-accent">
       {count}
       <span className="sr-only"> waiting</span>
     </span>

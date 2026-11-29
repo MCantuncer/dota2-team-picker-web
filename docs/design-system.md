@@ -121,7 +121,7 @@ use `.num` or `.micro`. Percentages have one decimal (`54.1%`); gaps are signed 
 | `.chip`, `.chip-accent` | Small label ("Pos 5"), and the copper version ("Best", "Captain") |
 | `.notice` + `.notice-error`, `-warn`, `-done` | Page or panel message; edge colour and icon carry the meaning |
 | `.row-link` | Makes a whole row or card one click target: on the row's main link (the name); the row is `relative`, buttons inside it add `relative z-10`. See Links below |
-| `.stack-banner` + `.stack-render` | A Stack's head: surface with faint Radiant and Dire corners and a hairline split, and one hero render on the right with a round fade (so spell effects in a render's corners drop away). One per page |
+| `.stack-banner` + `.stack-render` | A Stack's head: surface with faint Radiant and Dire corners and a hairline split, and one hero render on the right with a round fade (so spell effects in a render's corners drop away). One per page. The line over the name is flags (Your Stack, Owner, Manager, Open to Requests), each with its own symbol |
 | `.lane-cut`, `.lane-cut-enemy`, `.lane-cut-you`, `.hero-stage` | The Lane Cut hero frame, its Dire edge, the green edge of the player's own hero, and the stage behind a render. Use them through the components in Lane Cut Frame below |
 | `.lane-seg` + `.lane-seg-sm` | The site's one segmented control: a group of plain buttons, the chosen one (`aria-pressed`) takes the grey Lane Cut. `.lane-seg` (32px tabs) for a switch that stands alone: view tabs, Win Rate or Pick Rate, Sort, Build Role, the Skill Order view. `.lane-seg-sm` (26px tabs) for a row of settings: Plan For, Role, Rank, the side switch, a filter. `.is-radiant` and `.is-dire` colour a side switch. A button with an icon adds `inline-flex items-center gap-2`; on a phone a wide switch tightens with `max-sm:[&>button]:px-3`. There is no other switch look |
 | `.lane-digits` + `.lane-digit` | Position digits under a hero on a rail: the chosen one (`aria-checked`) is a small Lane Cut tile, a guess (`data-guess`) is dashed |
@@ -175,7 +175,8 @@ The site has four sections, and every signed-in page shows them: **Draft**, **Yo
 `src/components/sections.ts`; a new page joins a section there and nowhere else.
 
 - **Top bar** (`PrimaryNav`): the four sections with their icons, names from desktop width. A section opens its
-  first page and stays lit on all of its pages. Team counts what waits in Friends and Stacks together.
+  first page and stays lit on all of its pages. Team counts what waits in Friends and Stacks together. A count is
+  a copper number set as text beside its name or icon (`NavBadge`), with no box behind it.
 - **Section Row** (`SectionRow`): one slim row (44px) under the top bar with the pages of the open section, the
   current one in `fg` with the accent line under it. It is one click to any page of the section and always says
   where you are. It scrolls away with the page; only the top bar stays. A page's own count sits after its name.

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { renderOf } from "@/components/hero-render";
+import { Flag } from "@/components/flag";
 import { Icon, type IconName } from "@/components/icon";
 import { PositionIcon } from "@/components/position-icon";
 import { POSITION_NAMES } from "@/lib/party";
@@ -30,10 +31,9 @@ export function StackEmpty({ hero, create }: { hero?: string; create: ReactNode 
             className="stack-render -right-24 -top-6 w-88 opacity-40 sm:right-6 sm:-top-8 sm:w-112 sm:opacity-100"
           />
         )}
-        <span className="chip chip-accent self-start">
-          <Icon name="layers" />
+        <Flag kind="note" icon={<Icon name="layers" />} className="relative self-start text-sm">
           New Stack
-        </span>
+        </Flag>
         <h2 id="no-stack" className="page-title">
           Build Your Stack
         </h2>
