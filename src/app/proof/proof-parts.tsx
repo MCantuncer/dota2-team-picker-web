@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { OpenDotaButton } from "@/components/external-button";
+import { Flag } from "@/components/flag";
 import { laneCutStyle } from "@/components/hero-frame";
 import { Icon, type IconName } from "@/components/icon";
 import { PositionLabel } from "@/components/position-label";
@@ -537,11 +538,9 @@ export function GameRows({ examples, heroes }: { examples: ProofExample[]; heroe
               <span>{shortDay(new Date(g.startTime * 1000).toISOString().slice(0, 10))}</span>
             </div>
             <div className="flex items-center gap-2 self-start [grid-area:result] sm:self-end">
-              <span
-                className={`rounded-md px-3 py-1 text-base font-semibold ${g.won ? "bg-radiant-tint text-radiant" : "bg-dire-tint text-dire"}`}
-              >
+              <Flag kind={g.won ? "up" : "down"} className="text-base">
                 {g.won ? "Won" : "Lost"}
-              </span>
+              </Flag>
               <OpenDotaButton matchId={g.matchId} iconOnly />
             </div>
           </li>

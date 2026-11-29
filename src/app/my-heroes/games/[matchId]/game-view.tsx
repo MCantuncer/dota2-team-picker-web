@@ -44,13 +44,9 @@ export function GameView({ game, heroes }: { game: GameDetail; heroes: Map<numbe
         />
         <div className="flex flex-wrap items-center gap-3.5">
           <h1 className="page-title">{name(game.heroId)}</h1>
-          <span
-            className={`rounded-md px-3 py-1 text-base font-semibold ${
-              game.isWin ? "bg-radiant-tint text-radiant" : "bg-dire-tint text-dire"
-            }`}
-          >
+          <Flag kind={game.isWin ? "up" : "down"} className="text-base">
             {game.isWin ? "Won" : "Lost"}
-          </span>
+          </Flag>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <p className="num flex flex-wrap items-center gap-2.5 text-sm text-muted">
