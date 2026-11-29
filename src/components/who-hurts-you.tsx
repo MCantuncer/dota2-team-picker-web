@@ -174,16 +174,17 @@ function Tile({ row, note, answer, heroName, icons, cards }: Art & { row: Threat
         )}
       </HeroStage>
       <div className={`flex min-w-0 flex-col items-start gap-1 ${cards.head}`}>
-        {lane && (
-          <Flag kind="note" tone="bad" className="text-xs">
-            {lane.laneSure ? "In Your Lane" : "In Your Lane, Guessed"}
-          </Flag>
-        )}
         <b className="text-base font-semibold text-fg">{title}</b>
         <span className="text-sm text-muted">
           {row.enemies.map((e) => heroName(e.heroId)).join(", ")}
           {kinds.length > 0 && ` · ${kinds.join(", ")}`}
         </span>
+        {/* Under the names, so every tile's spell name starts at one height. */}
+        {lane && (
+          <Flag kind="note" tone="bad" className="text-xs">
+            {lane.laneSure ? "In Your Lane" : "In Your Lane, Guessed"}
+          </Flag>
+        )}
       </div>
       <ul className={`flex min-w-0 flex-col gap-1.5 text-sm leading-relaxed text-muted empty:hidden ${cards.lines}`}>
         {lines.map((l) => (

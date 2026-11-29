@@ -627,9 +627,10 @@ The Item Build tab's threat tiles (`components/who-hurts-you.tsx`), one per thre
 
 - A 16:9 enemy `HeroStage` with the first enemy's render (one `HeroArtPlacement` for every tile), the other enemies of
   the row as 32px faces top left, and the key spell icon bottom left.
-- Under it: In Your Lane (or In Your Lane, Guessed) as a red flag, the spell names as the title, the heroes and
-  the threat kind (`kind`: Magic Burst, Illusions, Lockdown, Tank...), each spell's line, then the answer on a raised
-  row: the item in the player's path ("Answer"), or what to do ("Do").
+- Under it: the spell names as the title, the heroes and the threat kind (`kind`: Magic Burst, Illusions, Lockdown,
+  Tank...), In Your Lane (or In Your Lane, Guessed) as a red flag under them so every tile's title starts at one
+  height, each spell's line, then the answer on a raised row: the item in the player's path ("Answer"), or what to
+  do ("Do").
 - Four across from 1280px, two from 640px; on phones each tile is a row with a 128px art box at its left.
 
 ## Game Clock
