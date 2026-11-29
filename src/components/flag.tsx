@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 
 /** What a flag says about its hero or line. The mark's shape tells the kind, so it reads without its color. */
 export type FlagKind = "best" | "up" | "down" | "steady" | "note";
-/** The flag's color: copper, Radiant green, Dire red, or none. */
-export type FlagTone = "accent" | "good" | "bad" | "plain";
+/** The flag's color: copper, Radiant green, Dire red, the amber of a warning, or none. */
+export type FlagTone = "accent" | "good" | "bad" | "warn" | "plain";
 
 /** Each mark on a 12 by 12 grid: a star for a best, a triangle for a move, a bar for steady, a diamond for a note. */
 const MARKS: Record<FlagKind, ReactNode> = {
@@ -21,6 +21,7 @@ const TONES: Record<FlagTone, { mark: string; word: string }> = {
   accent: { mark: "text-accent", word: "text-accent" },
   good: { mark: "text-radiant", word: "text-radiant" },
   bad: { mark: "text-dire", word: "text-dire" },
+  warn: { mark: "text-warn", word: "text-warn" },
   plain: { mark: "text-muted", word: "text-fg" },
 };
 
@@ -28,6 +29,13 @@ interface FlagProps {
   kind: FlagKind;
   /** Only where the color differs from the kind's own: a best that is about winning is green ("Highest Win Rate"). */
   tone?: FlagTone;
+  /**
+   * A flag that has a symbol of its own shows it in place of the kind's mark: the warning sign of a risk, the lane
+   * mark of the Team Plan, a team's faces. It takes the mark's color, and an icon takes the mark's size.
+   */
+  icon?: ReactNode;
+  /** A longer note for the tooltip. */
+  title?: string;
   /** Size and placement. A flag takes the text size of its line unless one is set here. */
   className?: string;
   children: ReactNode;
@@ -39,13 +47,17 @@ interface FlagProps {
  * It is not a control: a flag that can be pressed is a small button instead. It never sits on hero art, where bare
  * text cannot be read.
  */
-export function Flag({ kind, tone = KIND_TONE[kind], className = "", children }: FlagProps) {
+export function Flag({ kind, tone = KIND_TONE[kind], icon, title, className = "", children }: FlagProps) {
   const color = TONES[tone];
   return (
-    <span className={`inline-flex items-center gap-[0.4em] font-semibold ${color.word} ${className}`}>
-      <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden className={`size-[0.8em] shrink-0 ${color.mark}`}>
-        {MARKS[kind]}
-      </svg>
+    <span title={title} className={`inline-flex items-center gap-[0.4em] font-semibold ${color.word} ${className}`}>
+      {icon ? (
+        <span className={`inline-flex shrink-0 items-center gap-1 [&>svg]:size-[1.1em] ${color.mark}`}>{icon}</span>
+      ) : (
+        <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden className={`size-[0.8em] shrink-0 ${color.mark}`}>
+          {MARKS[kind]}
+        </svg>
+      )}
       {children}
     </span>
   );

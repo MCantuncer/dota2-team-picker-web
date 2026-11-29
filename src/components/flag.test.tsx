@@ -27,6 +27,19 @@ describe("Flag", () => {
     expect(new Set(shapes).size).toBe(kinds.length);
   });
 
+  it("shows a flag's own symbol in place of the kind's mark", () => {
+    render(
+      <Flag kind="note" tone="warn" icon={<i data-testid="sign" />} title="The worst matchup in this draft">
+        Risk
+      </Flag>,
+    );
+    const flag = screen.getByText("Risk");
+    expect(flag).toHaveClass("text-warn");
+    expect(flag).toHaveAttribute("title", "The worst matchup in this draft");
+    expect(screen.getByTestId("sign")).toBeInTheDocument();
+    expect(flag.querySelector("svg")).not.toBeInTheDocument();
+  });
+
   it("colors by kind, and takes another color where the kind's own does not fit", () => {
     render(
       <>
