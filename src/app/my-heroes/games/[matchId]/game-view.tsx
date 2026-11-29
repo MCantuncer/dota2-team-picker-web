@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Flag } from "@/components/flag";
 import { HeroFace } from "@/components/hero-frame";
 import { HeroRender } from "@/components/hero-render";
 import { Icon, type IconName } from "@/components/icon";
@@ -43,13 +44,9 @@ export function GameView({ game, heroes }: { game: GameDetail; heroes: Map<numbe
         />
         <div className="flex flex-wrap items-center gap-3.5">
           <h1 className="page-title">{name(game.heroId)}</h1>
-          <span
-            className={`rounded-md px-3 py-1 text-base font-semibold ${
-              game.isWin ? "bg-radiant-tint text-radiant" : "bg-dire-tint text-dire"
-            }`}
-          >
+          <Flag kind={game.isWin ? "up" : "down"} className="text-base">
             {game.isWin ? "Won" : "Lost"}
-          </span>
+          </Flag>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <p className="num flex flex-wrap items-center gap-2.5 text-sm text-muted">
@@ -379,13 +376,14 @@ function Deaths({
                   <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-fg">
                     {d.killerHeroId ? name(d.killerHeroId) : "Creeps or a tower"}
                     {d.isKillerFromMid && (
-                      <span className="rounded-md bg-dire-tint px-2 py-0.5 text-xs text-dire">Rotation from Mid</span>
+                      <Flag kind="note" tone="bad" className="text-xs">
+                        Rotation from Mid
+                      </Flag>
                     )}
                     {d.buildingsLost.length > 0 && (
-                      <span className="flex items-center gap-1.5 rounded-md bg-dire-tint px-2 py-0.5 text-xs text-dire">
-                        <Icon name="castle" />
+                      <Flag kind="note" tone="bad" icon={<Icon name="castle" />} className="text-xs">
                         Lost while dead: {d.buildingsLost.map(buildingName).join(", ")}
-                      </span>
+                      </Flag>
                     )}
                   </span>
                   <span className="num col-start-3 text-sm text-muted sm:col-start-auto sm:text-right">

@@ -27,8 +27,12 @@ describe("StackBanner", () => {
   it("shows the badges, icon stats and actions for the owner", () => {
     render(<StackBanner stack={stack} seats={[seat("can", { role: "owner" }), seat("deniz")]} waiting={2} inviteHref="#invite" onError={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "Night Shift" })).toBeInTheDocument();
-    expect(screen.getByText("Your Stack")).toBeInTheDocument();
-    expect(screen.getByText("Open to Requests")).toBeInTheDocument();
+    // The flags over the name are a mark and a word, never a boxed tag.
+    for (const flag of [screen.getByText("Your Stack"), screen.getByText("Owner"), screen.getByText("Open to Requests")]) {
+      expect(flag.className).not.toMatch(/\b(chip|bg-|ring-|rounded|px-)/);
+    }
+    expect(screen.getByText("Your Stack")).toHaveClass("text-accent");
+    expect(screen.getByText("Open to Requests")).toHaveClass("text-radiant");
     expect(screen.getByLabelText("2 players")).toBeInTheDocument();
     expect(screen.getByLabelText("14 games together in the last 2 weeks")).toBeInTheDocument();
     expect(screen.getByLabelText("Average rank Divine III")).toBeInTheDocument();

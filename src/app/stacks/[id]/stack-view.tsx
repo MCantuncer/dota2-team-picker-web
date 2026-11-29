@@ -97,7 +97,7 @@ export function StackView({
             <Icon name="userPlus" />
             Players Who Want to Join
             {requests.length > 0 && (
-              <span className="chip chip-accent num" aria-label={`${requests.length} waiting`}>
+              <span className="num text-accent" aria-label={`${requests.length} waiting`}>
                 {requests.length}
               </span>
             )}

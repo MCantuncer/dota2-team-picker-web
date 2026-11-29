@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
+import { Flag } from "@/components/flag";
 import { Icon } from "@/components/icon";
 import { Avatar } from "@/components/account-menu";
 import { RankMedal } from "@/components/rank-medal";
@@ -114,14 +115,14 @@ export function FindStacks({
             </span>
           </span>
           {hot && (
-            <span
+            <Flag
+              kind="best"
+              icon={<Icon name="flame" />}
               title={`Number ${hot} in Hot Stacks: most games together in the last 2 weeks`}
-              className="-mt-4 flex h-8 shrink-0 items-center gap-1.5 self-start rounded-b-md bg-linear-to-b from-accent-bright to-accent pr-2.5 pl-2 text-sm font-semibold text-on-accent shadow-md shadow-accent/20"
+              className="shrink-0 self-start text-sm leading-6"
             >
-              <Icon name="flame" />
-              Hot
-              <span className="num rounded-md bg-on-accent/15 px-1 leading-5">#{hot}</span>
-            </span>
+              Hot <span className="num">#{hot}</span>
+            </Flag>
           )}
         </div>
 

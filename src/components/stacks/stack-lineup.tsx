@@ -1,6 +1,8 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/account-menu";
+import { Flag } from "@/components/flag";
+import { Icon } from "@/components/icon";
 import { PositionIcon } from "@/components/position-icon";
 import { RankMedal } from "@/components/rank-medal";
 import { POSITION_NAMES } from "@/lib/party";
@@ -127,9 +129,18 @@ function SeatCard({ seat: s, hero, you }: { seat: Seat; hero: (id: number) => He
             {!s.shared ? "Heroes not shared" : s.positions.length ? "Any position" : "No positions yet"}
           </span>
         )}
-        <span className="mt-1 flex min-w-0 items-center gap-1.5">
+        <span className="mt-1 flex min-w-0 items-center gap-2.5">
           <span className="truncate text-base font-semibold text-fg">{s.name}</span>
-          {s.role !== "player" && <span className="chip shrink-0">{s.role === "owner" ? "Owner" : "Manager"}</span>}
+          {s.role === "owner" && (
+            <Flag kind="note" tone="plain" icon={<Icon name="crown" />} className="shrink-0 text-xs">
+              Owner
+            </Flag>
+          )}
+          {s.role === "co_captain" && (
+            <Flag kind="note" tone="plain" className="shrink-0 text-xs">
+              Manager
+            </Flag>
+          )}
         </span>
         <span className="flex items-center gap-1.5 text-sm text-muted">
           {s.rankTier && rank ? (

@@ -30,7 +30,7 @@ export function SectionDock({ waiting }: { waiting: Waiting }) {
                 <span className={`relative ${active ? "text-accent" : "text-muted"}`}>
                   <Icon name={section.icon} large />
                   {count > 0 && (
-                    <span aria-hidden className="absolute -right-3 -top-1.5 rounded-md bg-accent px-1 text-xs font-semibold tabular-nums leading-4 text-on-accent">
+                    <span aria-hidden className="absolute -top-1.5 left-full ml-0.5 text-xs font-semibold tabular-nums leading-4 text-accent">
                       {count}
                     </span>
                   )}
