@@ -473,6 +473,12 @@ named Show, so no part is a long way down the page (Views and Folds, Can 2026-11
 - **Meta has five** under its Role and Rank filters: Leaders (The Meta at a Glance, or a role's leaders and builds),
   Movers (Winners and Losers), Map, New Items and Every Hero. The switch fills the width on a phone, where the two
   long names are Items and Heroes. A view with nothing to show has no button.
+- **The Meta at a Glance on a phone is Leader and Three** (Can 2026-11-29, `MetaGlance`): the five roles share one
+  panel, a line a role. The leader keeps its portrait in the Lane Cut, with the role's symbol and name over the
+  hero's name and the win rate with its change under it; the next three are faces with their win rate under each.
+  Five lines are about 500 px at 390 px, where the two-by-two tiles were 1,800. The portrait and the faces shrink in
+  two steps so the longest word of a hero name fits down to 320 px, and no name is cut. From 768 px each role is a
+  row of four tiles, and from 1280 px a column.
 - **A picked hero is a screen of its own.** Its card takes the place of the switch and the view, under a Back to
   (the view) button, and starts at the top of the screen. Meta's own Stage steps aside for it, since the card has its
   own headline. Back returns to the same place in the view, with the hero still marked on the map and in the table.
