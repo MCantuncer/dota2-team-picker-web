@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { expectAccessible, newPlayer, savedSuggestions, seedFriend, seedStack, test, uniqueEmail } from "./helpers";
+import { choosePlanFor, expectAccessible, newPlayer, savedSuggestions, seedFriend, seedStack, test, uniqueEmail } from "./helpers";
 
 test("a Team mixes Stack mates and friends, and friends who don't share are planned as any hero", async ({ page }) => {
   const email = uniqueEmail("mixed");
@@ -14,7 +14,7 @@ test("a Team mixes Stack mates and friends, and friends who don't share are plan
 
   await page.goto("/draft");
   const planFor = page.getByRole("region", { name: "Plan For" });
-  await page.getByRole("group", { name: "Plan For" }).getByRole("button", { name: "Team", exact: true }).click();
+  await choosePlanFor(page, "Team");
   await planFor.getByLabel("Fill From Stack").selectOption({ label: "Night Owls" });
   const seats = planFor.getByRole("list", { name: "Team Seats" });
   await expect(seats.getByRole("listitem").nth(2)).toContainText("Tusk");

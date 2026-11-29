@@ -228,6 +228,17 @@ Two controls, the same on every page:
   choice first ("All Ranks", or "Planner's Rank" in a party) and one medal per rank or rank group; the chosen medal
   shows its name. On a phone the names are left out ("All", "Planner") and the medals share the row's width. Never a
   select, never a second style. `lockedWhy` locks the row and says why in the tooltip.
+- **A setting chosen once folds into a Setting Menu** (`SettingMenu`, `src/components/setting-menu.tsx`; Can picked
+  "Role Open, Two Menus" for Draft, 2026-11-29): a secondary button that shows the value (Rank's medal and name, "Plan
+  For Just Me") with a chevron, and opens a `surface` panel under it holding the setting's own control, so Rank in a
+  menu is still `RankRow`. A setting that changes while the page is used (Draft's Role) stays open as its row. The
+  button is named "Rank: Ancient"; opening puts focus on the chosen value; a choice, Esc, a click outside or a Tab out
+  closes it. The panel moves left as far as it must to stay inside the page's content (`data-menu-bounds`), and a
+  locked setting writes its reason under the control, since a phone can't hover.
+- **Draft's head is two lines** from `md`: the title with the page's buttons, then Role, Rank and Plan For. On a
+  phone it is three: Plan For sits beside the title, the buttons take the second line, and Role shares the third with
+  Rank's medal. The chosen role keeps its name at every width and the other four share the room that is left, so
+  Hard Support fits a 360px phone; from `lg` all five are named.
 
 ## Panel Titles
 
@@ -536,7 +547,8 @@ asked for "click here to do this" tips with a Next button, not walls of guide te
   so a phone says Tap. Name keys with `Kbd`.
 - Steps live in `components/tours.tsx` and point at `data-tour="..."` marks on the controls. A step whose control is
   not on screen (no picks yet, Watch Dota on a phone) is left out of the count. `movesOn` lets a click on the lit
-  control move the tour on; leave it off for text boxes.
+  control move the tour on; leave it off for text boxes. A lit Setting Menu can be opened: its panel
+  (`data-tour-part`) is lit with it, and the tour moves on at the choice, not at the click that opens the menu.
 
 ## Hero Art Rules
 

@@ -17,7 +17,12 @@ function Page() {
       <div data-tour="draft-role">
         <button type="button">Mid</button>
       </div>
-      <div data-tour="draft-plan">Plan For</div>
+      <div data-tour="draft-plan">
+        <button type="button" aria-expanded="false">
+          Plan For
+        </button>
+        <button type="button">Team</button>
+      </div>
       <input aria-label="Enemy pick" data-tour="draft-enemy" />
       <div data-off="">
         <button type="button" data-tour="draft-watch">
@@ -92,6 +97,21 @@ describe("PageTour", () => {
     for (let i = 0; i < 3; i++) await user.click(await screen.findByRole("button", { name: "Next" }));
     await user.click(await screen.findByRole("button", { name: "Done" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("stays on a setting while its menu is opened, and moves on when a value is chosen", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await user.click(screen.getByRole("button", { name: "Page Tour" }));
+    await frames();
+    await user.click(await screen.findByRole("button", { name: "Next" }));
+    await frames();
+    await user.click(screen.getByRole("button", { name: "Plan For" }));
+    // Long enough for a move to have happened, had the click counted.
+    await new Promise((done) => setTimeout(done, 30));
+    expect(screen.getByRole("dialog", { name: "Who to Plan For" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Team" }));
+    expect(await screen.findByRole("dialog", { name: "Add Enemy Heroes" })).toBeInTheDocument();
   });
 
   it("leaves arrow keys to a text box the player is typing in", async () => {

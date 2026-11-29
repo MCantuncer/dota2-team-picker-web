@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Icon } from "@/components/icon";
 import { SteamButton } from "@/components/steam-button";
 import { PositionIcon } from "@/components/position-icon";
+import { SettingMenu } from "@/components/setting-menu";
 import { POSITIONS, type Position } from "@/lib/engine/types";
 import { POSITION_NAMES } from "@/lib/party";
 import { SOLO_ME } from "@/lib/solo-queue";
@@ -25,30 +26,66 @@ const focusSoon = (selector: string) =>
     shown?.focus();
   });
 
-/** Plan For, in the toolbar: Just Me, or Team. In a party it stays on Team, and `lockedWhy` says why. */
-export function PlanForSwitch({
+/**
+ * Plan For, in Draft's settings line: a Setting Menu that shows Just Me or Team and opens the two. In a party it stays
+ * on Team, and `lockedWhy` says why, as Just Me's tooltip and as a line under the two.
+ */
+export function PlanForMenu({
   mode,
   onJustMe,
   onTeam,
   lockedWhy,
+  className,
 }: {
   mode: "me" | "team";
   onJustMe: () => void;
   onTeam: () => void;
   lockedWhy?: string;
+  className?: string;
 }) {
+  const value = mode === "me" ? "Just Me" : "Team";
   return (
-    <div className="flex items-center gap-2" data-tour="draft-plan">
-      <span className="micro text-muted">Plan For</span>
-      <div className="lane-seg lane-seg-sm" role="group" aria-label="Plan For">
-        <button type="button" aria-pressed={mode === "me"} onClick={onJustMe} disabled={Boolean(lockedWhy)} title={lockedWhy}>
-          Just Me
-        </button>
-        <button type="button" aria-pressed={mode === "team"} onClick={onTeam}>
-          Team
-        </button>
-      </div>
-    </div>
+    <SettingMenu
+      label="Plan For"
+      valueName={value}
+      tour="draft-plan"
+      note={lockedWhy}
+      className={className}
+      face={
+        <>
+          {/* A phone has the room for the value alone; the button's name still says Plan For. */}
+          <span className="text-muted max-md:hidden">Plan For</span>
+          {value}
+        </>
+      }
+    >
+      {(close) => (
+        <div className="lane-seg lane-seg-sm self-start" role="group" aria-label="Plan For">
+          <button
+            type="button"
+            aria-pressed={mode === "me"}
+            onClick={() => {
+              onJustMe();
+              close();
+            }}
+            disabled={Boolean(lockedWhy)}
+            title={lockedWhy}
+          >
+            Just Me
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === "team"}
+            onClick={() => {
+              onTeam();
+              close();
+            }}
+          >
+            Team
+          </button>
+        </div>
+      )}
+    </SettingMenu>
   );
 }
 

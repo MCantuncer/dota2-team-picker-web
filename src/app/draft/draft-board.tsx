@@ -20,7 +20,9 @@ import { heroesOf, NEW_DRAFT_EVENT, POSITION_NAMES, TEAM_SIZE, type DraftAction,
 import { Engine } from "@/lib/engine/score";
 import { loadSnapshot } from "@/lib/engine/snapshot";
 import { patchNotice } from "@/lib/patch-notice";
+import { RankMedal } from "@/components/rank-medal";
 import { RankRow, type RankChoice } from "@/components/rank-row";
+import { SettingMenu } from "@/components/setting-menu";
 import { POSITIONS, type EnemyPositions, type GamesWins, type HeroInfo, type Position, type RankBracket } from "@/lib/engine/types";
 import { finishedDraftPlan } from "@/lib/game-plan";
 import { matchupRequest } from "@/lib/matchup-games";
@@ -62,7 +64,7 @@ import { useLiveParty } from "./use-live-party";
 import { usePartyDraft } from "./use-party-draft";
 import { PartyPanel } from "./party-panel";
 import { saveStartNote, startNoteLines, startPartyFromSeats, takeStartNote } from "@/lib/start-party";
-import { PlanForSwitch, TeamSeats } from "./team-seats";
+import { PlanForMenu, TeamSeats } from "./team-seats";
 import { BanFace, BanLine, EmptySlots, Rail, RailSlot } from "./draft-rails";
 import { BetterChance, type DraftOdds } from "./better-chance";
 import { useTeamLineup, type PlannableStack } from "./use-team-lineup";
@@ -623,6 +625,9 @@ export function DraftBoard({
   const seats = live.party ? partySeats(live.party, live.seated) : null;
   // Seats held for players who haven't joined: Role can't take them.
   const waitingSeats = (seats ?? []).filter((s) => s.status !== "in");
+  const rankChoices = [party ? PLANNER_RANK : ALL_RANKS, ...RANK_CHOICES];
+  /** The chosen rank, for the Rank menu's button. */
+  const rankChoice = rankChoices.find((c) => c.value === rank) ?? rankChoices[0]!;
   const planMembers: PlanMember[] = seats
     ? [
         ...seats.map((s) => ({ id: s.id, position: s.position })),
@@ -1047,67 +1052,78 @@ export function DraftBoard({
         )
       ) : (
         <div id={STAGE_ID.draft} tabIndex={-1} className={`flex flex-col gap-4 border-b border-line pb-5 outline-none ${picksFirst ? "-order-2" : ""}`}>
-          {/* The page's buttons get their own column on a wide screen, so nothing ever sits part way under
-              them: the title with Plan For, then Role and Rank, share the left side and wrap inside it. Below
-              that everything is one left-aligned stack, and the settings' labels share one width so the
-              controls line up. */}
-          <div className="grid gap-x-8 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-center lg:gap-y-4">
-            <div className="flex items-center gap-3 lg:col-start-1 lg:row-start-1">
-              <h1 className="text-xl leading-8 font-semibold tracking-tight text-fg">Draft</h1>
-              {party && (
-                <Flag kind="note" className="text-xs">
-                  Party
-                </Flag>
-              )}
-              {newPatch && <PatchChip notice={newPatch} isOpen={showPatch} onToggle={() => setShowPatch(!showPatch)} />}
-            </div>
-            <div className="flex flex-wrap items-center gap-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:justify-end lg:self-start">
-              {gamePlan && (
-                <button onClick={() => setEditing(false)} className="btn btn-primary btn-sm">
-                  <Icon name="play" />
-                  Back to the Game
+          {/* Two lines from a tablet up: the title with the page's buttons, then the settings line, with Role
+              open (it changes during a draft) and Rank and Plan For, which are set once, as menus. On a phone
+              three lines: Plan For moves up beside the title, the buttons take the second, and Role shares the
+              third with Rank. The two wrappers are rows from `md`; below it their children sit straight on
+              this grid, in the order given. The grid's last column is as wide as the Rank button and Plan For
+              takes the last two, so Role gets all the room Rank leaves it. */}
+          <div data-menu-bounds className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 md:flex md:flex-col md:items-stretch lg:gap-y-4">
+            <div className="contents md:flex md:flex-wrap md:items-center md:justify-between md:gap-x-8 md:gap-y-3">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 max-md:order-1">
+                <h1 className="text-xl leading-8 font-semibold tracking-tight text-fg">Draft</h1>
+                {party && (
+                  <Flag kind="note" className="text-xs">
+                    Party
+                  </Flag>
+                )}
+                {newPatch && <PatchChip notice={newPatch} isOpen={showPatch} onToggle={() => setShowPatch(!showPatch)} />}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 max-md:order-3 max-md:col-span-3 md:justify-end">
+                {gamePlan && (
+                  <button onClick={() => setEditing(false)} className="btn btn-primary btn-sm">
+                    <Icon name="play" />
+                    Back to the Game
+                  </button>
+                )}
+                {screen.watchControls}
+                {!party && !phone && solo.phoneFollowing && <PhoneFollowingChip />}
+                {!party && !phone && signedIn && !solo.phoneFollowing && <FollowOnPhone />}
+                <button
+                  onClick={() => setShowKeys(!showKeys)}
+                  aria-expanded={showKeys}
+                  aria-controls="draft-keys"
+                  aria-label="Keyboard Shortcuts"
+                  title="Keyboard Shortcuts"
+                  className="btn btn-secondary btn-sm btn-icon max-md:hidden"
+                >
+                  <Icon name="keyboard" />
                 </button>
-              )}
-              {screen.watchControls}
-              {!party && !phone && solo.phoneFollowing && <PhoneFollowingChip />}
-              {!party && !phone && signedIn && !solo.phoneFollowing && <FollowOnPhone />}
-              <button
-                onClick={() => setShowKeys(!showKeys)}
-                aria-expanded={showKeys}
-                aria-controls="draft-keys"
-                aria-label="Keyboard Shortcuts"
-                title="Keyboard Shortcuts"
-                className="btn btn-secondary btn-sm btn-icon max-md:hidden"
-              >
-                <Icon name="keyboard" />
-              </button>
-              {!locked && (
-                <>
-                  <button onClick={undo} disabled={!canUndo} className="btn btn-secondary btn-sm">
-                    <Icon name="undo" />
-                    Undo
-                  </button>
-                  <button
-                    onClick={() => {
-                      startOver();
-                      allyRef.current?.focus();
-                    }}
-                    disabled={!draft.length}
-                    className="btn btn-secondary btn-sm"
-                  >
-                    <Icon name="plus" />
-                    New Draft
-                  </button>
-                </>
-              )}
-              <PageTour tour="draft" />
+                {!locked && (
+                  <>
+                    <button onClick={undo} disabled={!canUndo} className="btn btn-secondary btn-sm">
+                      <Icon name="undo" />
+                      {/* The narrowest phones keep the arrow alone, so the five buttons stay one row. */}
+                      <span className="max-[374px]:sr-only">Undo</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        startOver();
+                        allyRef.current?.focus();
+                      }}
+                      disabled={!draft.length}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      <Icon name="plus" />
+                      New Draft
+                    </button>
+                  </>
+                )}
+                <PageTour tour="draft" />
+              </div>
             </div>
-            <div className="flex flex-col items-start gap-3 max-lg:[&_.micro]:w-14 max-lg:[&_.micro]:shrink-0 lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6">
-              <div className="flex items-center gap-2" data-tour="draft-role">
-                <span className="micro text-muted" id="my-position">
+            <div className="contents md:flex md:flex-wrap md:items-center md:gap-x-4 md:gap-y-3">
+              <div className="flex min-w-0 items-center gap-2 max-md:order-4 max-md:col-span-2" data-tour="draft-role">
+                <span className="micro text-muted max-md:sr-only" id="my-position">
                   Role
                 </span>
-                <div className="lane-seg lane-seg-sm max-sm:[&>button]:px-2.5" role="group" aria-labelledby="my-position">
+                <div
+                  className="lane-seg lane-seg-sm max-md:grid max-md:w-full max-md:max-w-md max-md:[&>button]:px-1 max-md:[&>button[aria-pressed=true]]:px-2.5"
+                  role="group"
+                  aria-labelledby="my-position"
+                  // Only a grid below `md`: the chosen role takes the room its name needs, the other four share the rest.
+                  style={{ gridTemplateColumns: POSITIONS.map((p) => (p === myPosition ? "auto" : "minmax(0, 1fr)")).join(" ") }}
+                >
                   {POSITIONS.map((p) => {
                     const waiting = waitingSeats.find((s) => s.position === p);
                     return (
@@ -1118,11 +1134,11 @@ export function DraftBoard({
                         title={waiting ? `Seat Waiting for ${waiting.name}` : POSITION_NAMES[p - 1]}
                         disabled={Boolean(waiting)}
                         onClick={() => void choosePosition(p)}
-                        className="inline-flex items-center gap-1.5"
+                        className="inline-flex items-center justify-center gap-1.5"
                       >
-                        <PositionIcon position={p} size={16} />
-                        {/* Below xl only the chosen role keeps its name, so the row stays left of the page's buttons. */}
-                        <span className={myPosition === p ? "" : "max-xl:hidden"}>{POSITION_NAMES[p - 1]}</span>
+                        <PositionIcon position={p} size={16} className="shrink-0" />
+                        {/* Below lg only the chosen role keeps its name, so the settings stay one line. */}
+                        <span className={myPosition === p ? "" : "max-lg:hidden"}>{POSITION_NAMES[p - 1]}</span>
                       </button>
                     );
                   })}
@@ -1130,30 +1146,58 @@ export function DraftBoard({
               </div>
               {/* Phones can't hover for the reason a Role is off, so it is written out. */}
               {waitingSeats.length > 0 && (
-                <p className="text-xs text-muted sm:hidden">
+                <p className="text-xs text-muted max-md:order-6 max-md:col-span-3 sm:hidden">
                   {waitingSeats.map((s) => `${POSITION_NAMES[s.position - 1]} is waiting for ${s.name}.`).join(" ")}
                 </p>
               )}
-              <div className="flex items-center gap-2 max-sm:w-full">
-                <span className="micro text-muted" id="draft-rank">
-                  Rank
-                </span>
-                <RankRow
-                  labelledBy="draft-rank"
-                  choices={[party ? PLANNER_RANK : ALL_RANKS, ...RANK_CHOICES]}
-                  value={rank}
-                  onChange={(next) => void setRank(next)}
-                  lockedWhy={isPlanner ? undefined : `${plannerName} sets the party rank`}
+              <SettingMenu
+                label="Rank"
+                valueName={rankChoice.name}
+                note={isPlanner ? undefined : `${plannerName} sets the party rank`}
+                className="max-md:order-5 max-md:justify-self-end"
+                panelClassName="max-sm:w-[calc(100vw-2rem)]"
+                face={
+                  rankChoice.medal === undefined ? (
+                    <>
+                      <span className="md:hidden">{rankChoice.short ?? rankChoice.name}</span>
+                      <span className="max-md:hidden">{rankChoice.name}</span>
+                    </>
+                  ) : (
+                    <>
+                      <RankMedal rankTier={rankChoice.medal * 10} size={22} />
+                      <span className="max-md:hidden">{rankChoice.name}</span>
+                    </>
+                  )
+                }
+              >
+                {(close) => (
+                  <>
+                    <span id="draft-rank" className="sr-only">
+                      Rank
+                    </span>
+                    <RankRow
+                      labelledBy="draft-rank"
+                      choices={rankChoices}
+                      value={rank}
+                      onChange={(next) => {
+                        void setRank(next);
+                        close();
+                      }}
+                      lockedWhy={isPlanner ? undefined : `${plannerName} sets the party rank`}
+                    />
+                  </>
+                )}
+              </SettingMenu>
+              {party ? (
+                <PlanForMenu
+                  mode="team"
+                  onJustMe={() => {}}
+                  onTeam={() => {}}
+                  lockedWhy="Leave the Party to Plan Just for You"
+                  className="max-md:order-2 max-md:col-span-2 max-md:justify-self-end"
                 />
-              </div>
-            </div>
-            {party ? (
-              <div className="max-lg:[&_.micro]:w-14 max-lg:[&_.micro]:shrink-0 lg:col-start-2 lg:row-start-1">
-                <PlanForSwitch mode="team" onJustMe={() => {}} onTeam={() => {}} lockedWhy="Leave the Party to Plan Just for You" />
-              </div>
-            ) : (
-              <div className="max-lg:[&_.micro]:w-14 max-lg:[&_.micro]:shrink-0 lg:col-start-2 lg:row-start-1">
-                <PlanForSwitch
+              ) : (
+                <PlanForMenu
                   mode={lineup.mode}
                   onJustMe={lineup.justMe}
                   onTeam={() => {
@@ -1161,9 +1205,10 @@ export function DraftBoard({
                     // The teammates' picks are what Team adds, so show them straight away.
                     setView("players");
                   }}
+                  className="max-md:order-2 max-md:col-span-2 max-md:justify-self-end"
                 />
-              </div>
-            )}
+              )}
+            </div>
           </div>
           {screen.status}
           {newPatch && showPatch && <NewPatchNotice notice={newPatch} />}
