@@ -14,7 +14,14 @@ import type { ItemArt } from "./meta-hero-extras";
 
 const ROLE_PLURAL = ["carries", "mids", "offlaners", "soft supports", "hard supports"];
 
-/** All Roles and the five roles as big tabs with the role symbols; arrow keys move between them. */
+/** The name on a role tab: tab 0 is every role. */
+const roleName = (tab: number) => (tab ? POSITION_NAMES[tab - 1]! : "All Roles");
+
+/**
+ * All Roles and the five roles as big tabs with the role symbols; arrow keys move between them. Below `md` the six
+ * stand in one row as symbols (Six Across, the row My Heroes shows on a phone) and All Roles is the word All, like
+ * the rank row's; a screen reader and the tooltip still say each name.
+ */
 export function RoleTabs({ role, onChange }: { role: number; onChange: (role: number) => void }) {
   const move = (e: KeyboardEvent) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -24,7 +31,7 @@ export function RoleTabs({ role, onChange }: { role: number; onChange: (role: nu
     document.getElementById(`role-tab-${next}`)?.focus();
   };
   return (
-    <div role="tablist" aria-label="Role" onKeyDown={move} className="grid grid-cols-3 gap-2 md:grid-cols-6">
+    <div role="tablist" aria-label="Role" onKeyDown={move} className="grid grid-cols-6 gap-1.5 md:gap-2">
       {[0, 1, 2, 3, 4, 5].map((p) => (
         <button
           key={p}
@@ -34,20 +41,26 @@ export function RoleTabs({ role, onChange }: { role: number; onChange: (role: nu
           aria-selected={role === p}
           tabIndex={role === p ? 0 : -1}
           onClick={() => onChange(p)}
+          title={roleName(p)}
           // The chosen tab takes the Lane Cut, like a chosen button of the Lane Board's segmented control. Six tiles in a
           // row are narrowest on a tablet, where less side padding keeps "Hard Support" on one line like the others.
-          className={`${roleTile(role === p)} gap-2 px-2 pb-3 pt-3.5 text-base md:max-lg:px-1`}
+          className={`${roleTile(role === p)} content-center gap-2 text-base max-md:min-h-12.5 md:px-2 md:pb-3 md:pt-3.5 md:max-lg:px-1`}
         >
           {p ? (
             <PositionIcon position={p} size={30} />
           ) : (
-            <span aria-hidden className="grid size-[30px] grid-cols-2 gap-[3px]">
-              {[0, 1, 2, 3].map((i) => (
-                <i key={i} className="rounded-xs bg-current" />
-              ))}
-            </span>
+            <>
+              <span aria-hidden className="grid size-[30px] grid-cols-2 gap-[3px] max-md:hidden">
+                {[0, 1, 2, 3].map((i) => (
+                  <i key={i} className="rounded-xs bg-current" />
+                ))}
+              </span>
+              <span aria-hidden className="text-sm font-semibold md:hidden">
+                All
+              </span>
+            </>
           )}
-          {p ? POSITION_NAMES[p - 1] : "All Roles"}
+          <span className="max-md:sr-only">{roleName(p)}</span>
         </button>
       ))}
     </div>
