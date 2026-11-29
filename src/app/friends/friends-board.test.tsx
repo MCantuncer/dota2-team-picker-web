@@ -121,7 +121,8 @@ describe("FriendsBoard", () => {
 
   it("asks to add your squad when you have no friends yet", () => {
     show({ friends: [], requests: [], selected: null, games: [] });
-    expect(screen.getByText(/No friends yet/)).toBeInTheDocument();
+    // The note is an item of the list it sits in: a list may hold nothing else.
+    expect(screen.getByText(/No friends yet/)).toHaveRole("listitem");
     expect(screen.getByRole("heading", { name: "Add Your Squad" })).toBeInTheDocument();
   });
 

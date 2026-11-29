@@ -6,7 +6,7 @@ test("a hero pool card adds the hero to the player's position", async ({ page })
   await newPlayer(page, email, "Pool Card");
   await seedPoolCard(email);
 
-  await page.goto("/my-heroes");
+  await page.goto("/friends");
   const card = page.getByRole("region", { name: "Add Monkey King to your carry heroes?" });
   await expect(card).toBeVisible();
   await expect(card).toContainText("You won 86% of your last 7 Monkey King games");
@@ -14,6 +14,11 @@ test("a hero pool card adds the hero to the player's position", async ({ page })
 
   // Not on the draft page, where it would get in the way.
   await page.goto("/draft");
+  await expect(page.getByRole("region", { name: /Add Monkey King/ })).toHaveCount(0);
+
+  // Not on My Heroes either: the page asks the same thing on the hero's position, and one ask is enough.
+  await page.goto("/my-heroes");
+  await expect(page.getByRole("group", { name: "From Your Games" })).toContainText("Add Monkey King to your carry heroes?");
   await expect(page.getByRole("region", { name: /Add Monkey King/ })).toHaveCount(0);
 
   await page.goto("/friends");

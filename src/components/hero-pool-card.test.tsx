@@ -1,13 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { announcePoolCardAnswered } from "@/lib/pool-cards";
 import { HeroPoolCard } from "./hero-pool-card";
 
 const rpc = vi.fn();
-const refresh = vi.fn();
 let pathname = "/";
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ rpc }) }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }), usePathname: () => pathname }));
+vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
 const card = {
   id: "c1",
@@ -22,7 +22,6 @@ describe("HeroPoolCard", () => {
   beforeEach(() => {
     rpc.mockReset();
     rpc.mockResolvedValue({ data: "accepted", error: null });
-    refresh.mockReset();
     pathname = "/";
   });
 
@@ -39,13 +38,6 @@ describe("HeroPoolCard", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add Hero" }));
     expect(rpc).toHaveBeenCalledWith("answer_pool_suggestion", { card: "c1", answer: "yes" });
     expect(screen.getByRole("heading")).toHaveTextContent("Monkey King is in your carry heroes");
-  });
-
-  it("Yes refreshes My Heroes when open there", async () => {
-    pathname = "/my-heroes";
-    show();
-    await userEvent.click(screen.getByRole("button", { name: "Add Hero" }));
-    expect(refresh).toHaveBeenCalled();
   });
 
   it("No closes the card", async () => {
@@ -79,6 +71,24 @@ describe("HeroPoolCard", () => {
   it("stays away from the draft and sign in pages", () => {
     pathname = "/draft";
     show();
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+  });
+
+  it("stays away from My Heroes, which asks the same thing on the hero's position", () => {
+    pathname = "/my-heroes";
+    show();
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+  });
+
+  it("does not ask again on the next page once My Heroes has the answer", () => {
+    pathname = "/my-heroes";
+    const { rerender } = show();
+    act(() => announcePoolCardAnswered("another-card"));
+    pathname = "/meta";
+    rerender(<HeroPoolCard card={card} heroName="Monkey King" heroImage={null} />);
+    expect(screen.getByRole("region", { name: card.question })).toBeInTheDocument();
+
+    act(() => announcePoolCardAnswered(card.id));
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
   });
 });

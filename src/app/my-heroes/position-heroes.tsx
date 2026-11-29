@@ -5,7 +5,7 @@ import { HeroPortrait } from "@/components/hero-frame";
 import { PositionIcon } from "@/components/position-icon";
 import { roleTile } from "@/components/role-tile";
 import type { Hero } from "@/lib/heroes";
-import type { PoolCard } from "@/lib/pool-cards";
+import { announcePoolCardAnswered, type PoolCard } from "@/lib/pool-cards";
 import { createClient } from "@/lib/supabase/client";
 import { NO_SUPPORT_COPY, readSupportLists, supportAddedByAnswer, type SupportCopy, supportCopyNote } from "@/lib/support-copy";
 import { type FillNumbers, readTopAnswer, TOP_SIZE, topError, topFirst } from "@/lib/top-heroes";
@@ -144,6 +144,7 @@ export function PositionHeroes({
     if (error) return setError("Could not save your answer. Please try again.");
     setError(null);
     setCards((cur) => cur.filter((c) => c.id !== card.id));
+    announcePoolCardAnswered(card.id);
     if (!yes) return;
     // The database runs Support Copy on a Yes too; show what it did to the support lists.
     const lists = supportAddedByAnswer(supportCopy, { 4: picks[4] ?? [], 5: picks[5] ?? [] }, card.position, card.heroId);
@@ -273,7 +274,9 @@ export function PositionHeroes({
           </div>
         </div>
 
-        <div className="flex min-h-12 flex-wrap gap-2" data-tour={chosen.length > 0 ? "my-heroes-list" : undefined}>
+        {/* The chips are words in a paragraph, so the browser can balance the lines: seven heroes break four and
+            three, never six and one alone. Each chip carries its own gap as a margin. */}
+        <div className={chosen.length > 0 ? "-mb-2 min-h-12 text-balance" : "flex min-h-12"} data-tour={chosen.length > 0 ? "my-heroes-list" : undefined}>
           {chosen.length === 0 && <p className="self-center text-sm text-muted">No heroes yet. Add your best ones first; five to ten is plenty.</p>}
           {shown.map((id, i) => {
             const h = byId.get(id);
@@ -283,7 +286,7 @@ export function PositionHeroes({
             const from = copiedFrom[`${active}:${id}`];
             const open = openHero === id;
             return (
-              <div key={id} className="relative">
+              <div key={id} className="relative mr-2 mb-2 inline-block align-top text-wrap">
                 <div
                   className={`flex items-stretch rounded-lg text-sm text-fg ring-1 ring-inset ${
                     open ? "bg-accent-tint ring-accent" : "bg-surface ring-line-hover"
