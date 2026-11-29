@@ -388,7 +388,7 @@ Your Game (`components/game-story-panel.tsx`, `components/player-view.tsx`) is t
   truncates.
 - Three **answer tabs** (`components/answer-previews.tsx`): cards (`rounded-xl`, line-strong border, raised and a
   copper underline when open) that show their answer on the tab itself: the next four core items with minutes, the
-  lane verdict chip with the enemy laner and the Ready at N Min chip, the first six skill icons. Each tab is named by
+  lane verdict flag with the enemy laner and the Ready at N Min flag, the first six skill icons. Each tab is named by
   its view (`aria-label`) and described by a sentence of its preview; the preview art is hidden from screen readers.
   Below 640px the cards drop the previews and read as a three-part row.
 - Keys **I**, **G**, **S** open Item Build, Game Story, Skills and Talents while focus is inside Your Game (never
@@ -631,9 +631,10 @@ The Item Build tab's threat tiles (`components/who-hurts-you.tsx`), one per thre
 
 - A 16:9 enemy `HeroStage` with the first enemy's render (one `HeroArtPlacement` for every tile), the other enemies of
   the row as 32px faces top left, and the key spell icon bottom left.
-- Under it: In Your Lane (or In Your Lane, Guessed) as a Dire tint chip, the spell names as the title, the heroes and
-  the threat kind (`kind`: Magic Burst, Illusions, Lockdown, Tank...), each spell's line, then the answer on a raised
-  row: the item in the player's path ("Answer"), or what to do ("Do").
+- Under it: the spell names as the title, the heroes and the threat kind (`kind`: Magic Burst, Illusions, Lockdown,
+  Tank...), In Your Lane (or In Your Lane, Guessed) as a red flag under them so every tile's title starts at one
+  height, each spell's line, then the answer on a raised row: the item in the player's path ("Answer"), or what to
+  do ("Do").
 - Four across from 1280px, two from 640px; on phones each tile is a row with a 128px art box at its left.
 
 ## Game Clock
@@ -650,7 +651,7 @@ The Game Story tab's minute line (`components/story-timeline.tsx`) is drawn as R
   down every row from our ready minute to theirs, labelled "Fight Here, 15 to 17" above the ruler. When they are
   first, a Dire band reads "Hold Until N". Without a race, a copper line reads "Ready to Fight".
 - **Roshan**: a quiet dashed line with the Aegis and "Roshan N+" on the ruler's second line.
-- **Checkpoint flag**: the viewer's key item late minute as a dashed warn line down every row to a warn chip with
+- **Checkpoint flag**: the viewer's key item late minute as a dashed warn line down every row to an amber flag with
   the question ("No Blink Dagger by 20 min?") and the answer under it. Past 70% of the ruler the words sit left of
   the line; on phones they take the row under the rows.
 - Labels past the middle of the ruler open to the left of their line. Item art sits above every line.
@@ -669,7 +670,8 @@ The Skills and Talents tab (`components/skill-plan-card.tsx`, `components/skill-
   ability icon, the talent mark in an accent tint, or a dashed No Point cell. The grid is the game's skill build table.
 - **Talent tree**: level 25 on top, mirrored; the pick is lit (semibold, copper share bar), the other side muted with
   a line-control bar. Bars are the share of recent high-rank games that took each talent, with the number beside;
-  a Players Split chip when the two shares are under 15 points apart.
+  a Players Split flag when the two shares are under 15 points apart. A talent new this patch has the New flag
+  (the diamond, also in the legend) in place of its bar; one nobody took yet says No Picks Yet in plain grey text.
 
 ## Lane Board
 
@@ -681,7 +683,7 @@ The Game Story tab's Lanes block (`components/lane-board.tsx`):
   names every verdict.
 - **Versus**: the player's render and the enemy they meet most (the highest `weight` pair) in 3:2 `HeroStage` frames,
   one `HeroArtPlacement` for both, the enemy mirrored with `HeroArt mirror`. Name and `PositionLabel` under each
-  ("Enemy" before the enemy's role). A "Lane: Hard" chip between them.
+  ("Enemy" before the enemy's role). A "Lane: Hard" flag between them (a lane won points up in green, a hard lane down in red, an even lane has the steady bar).
 - **Pair bar**: won, even, lost as one 12px bar (radiant, line-control, dire), the shares big under it, then how many
   lanes they come from. The heading says "Lane results at your rank" or "from all ranks" (`allRanks`).
 

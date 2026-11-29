@@ -6,12 +6,13 @@ import type { EnemyLaneItems, LanePlan, PlayerPlan } from "@/lib/engine/game-pla
 import type { BuildItem } from "@/lib/engine/item-build";
 import type { HeroAbilities } from "@/lib/engine/types";
 import { firstLevels } from "./answer-previews";
+import { Flag } from "./flag";
 import { Fold } from "./fold";
 import { sentence } from "./build-path";
 import { HeroFace } from "./hero-frame";
 import { Icon } from "./icon";
 import { ItemButton } from "./item-card";
-import { ENEMY_POSITIONS, LANE_TITLES, PairBar, playerTactics, VERDICT_CHIPS, VERDICT_WORDS, Versus } from "./lane-board";
+import { ENEMY_POSITIONS, LANE_TITLES, PairBar, playerTactics, VERDICT_KINDS, VERDICT_WORDS, Versus } from "./lane-board";
 import { LastHitTarget, LaneTactics } from "./lane-tactics";
 
 const ITEM_CDN = "https://cdn.cloudflare.steamstatic.com";
@@ -91,9 +92,9 @@ export function FirstTenMinutes({ lanes, player, heroName, icons, abilities }: A
       <div className="grid grid-cols-2 items-center gap-x-7 gap-y-5 md:grid-cols-[10.5rem_minmax(0,1fr)_10.5rem]">
         <Versus heroId={player.heroId} position={player.position} side="ours" heroName={heroName} icons={icons} />
         <div className="col-span-full row-start-2 flex min-w-0 flex-col gap-3 md:col-span-1 md:col-start-2 md:row-start-1">
-          <span className={`chip h-6 justify-self-start self-start px-2.5 text-sm font-medium shadow-none md:self-center ${VERDICT_CHIPS[lane.verdict]}`}>
+          <Flag kind={VERDICT_KINDS[lane.verdict]} className="self-start justify-self-start text-sm md:self-center">
             Lane: {VERDICT_WORDS[lane.verdict]}
-          </span>
+          </Flag>
           {pair ? <PairBar pair={pair} heroName={heroName} /> : <p className="text-sm text-muted">{lane.text}</p>}
           {pair && <span className="text-sm text-muted">{pair.allRanks ? "Lane results from all ranks" : "Lane results at your rank"}</span>}
         </div>
@@ -124,7 +125,7 @@ export function FirstTenMinutes({ lanes, player, heroName, icons, abilities }: A
               {others.map((l) => (
                 <span key={l.name} className="flex items-center gap-2 whitespace-nowrap">
                   {LANE_TITLES[l.name] ?? l.name}
-                  <span className={`chip h-6 px-2.5 text-xs font-medium shadow-none ${VERDICT_CHIPS[l.verdict]}`}>{VERDICT_WORDS[l.verdict]}</span>
+                  <Flag kind={VERDICT_KINDS[l.verdict]}>{VERDICT_WORDS[l.verdict]}</Flag>
                 </span>
               ))}
             </>
@@ -414,7 +415,7 @@ function OtherLanes({ lanes, mine, heroName, icons }: Art & { lanes: LanePlan[];
                 {l.theirs.map((id) => (icons[id] ? <HeroFace key={id} portrait={icons[id]} name={heroName(id)} size={26} isEnemy /> : null))}
               </span>
             </span>
-            <span className={`chip h-6 px-2.5 text-xs font-medium shadow-none ${VERDICT_CHIPS[l.verdict]}`}>{VERDICT_WORDS[l.verdict]}</span>
+            <Flag kind={VERDICT_KINDS[l.verdict]}>{VERDICT_WORDS[l.verdict]}</Flag>
           </li>
         ))}
       </ul>

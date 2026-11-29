@@ -41,6 +41,15 @@ interface FlagProps {
   children: ReactNode;
 }
 
+/** A flag's mark by itself, for a legend that explains it. It takes the text color and size of its line. */
+export function FlagMark({ kind, className = "" }: { kind: FlagKind; className?: string }) {
+  return (
+    <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden className={`size-[0.8em] shrink-0 ${className}`}>
+      {MARKS[kind]}
+    </svg>
+  );
+}
+
 /**
  * A flag on a hero, a pick or a line ("Top Carry", "Rising", "Your Best", "New"): a small mark and the word, both in
  * the flag's color, set as text. It has no fill, outline or box (Marked Word, Can 2026-11-29: no pill or tag shapes).
@@ -54,9 +63,7 @@ export function Flag({ kind, tone = KIND_TONE[kind], icon, title, className = ""
       {icon ? (
         <span className={`inline-flex shrink-0 items-center gap-1 [&>svg]:size-[1.1em] ${color.mark}`}>{icon}</span>
       ) : (
-        <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden className={`size-[0.8em] shrink-0 ${color.mark}`}>
-          {MARKS[kind]}
-        </svg>
+        <FlagMark kind={kind} className={color.mark} />
       )}
       {children}
     </span>

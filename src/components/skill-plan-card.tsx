@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import type { SkillLive, SkillPlan, TalentTier } from "@/lib/engine/skill-plan";
 import { TALENT_LEVELS, type HeroAbilities } from "@/lib/engine/types";
 import { FitLine } from "./fit-line";
+import { Flag, FlagMark } from "./flag";
 import { HeroRender } from "./hero-render";
 import { ABILITY_CDN, AgreementMeter, MaxOrder, maxOrder, SkillTrack, TALENT_ICON } from "./skill-track";
 import { splitTalent, talentIcon, type TalentIcon } from "./talent-icon";
@@ -156,7 +157,11 @@ export function SkillPlanCard({ plan, abilities, portrait }: { plan: SkillPlan; 
                 {left && <Option option={left} tier={tier} align="right" abilities={abilities} />}
                 <LevelNode tier={tier} on={explained(tier) && tier.tier === shown?.tier} />
                 {right && <Option option={right} tier={tier} align="left" abilities={abilities} />}
-                {split(tier) && <span className="chip relative col-span-full justify-self-center bg-bg px-2 text-xs">Players Split</span>}
+                {split(tier) && (
+                  <Flag kind="note" tone="plain" className="relative col-span-full justify-self-center bg-bg px-2 text-xs">
+                    Players Split
+                  </Flag>
+                )}
               </>
             );
             const grid = "grid w-full grid-cols-[minmax(0,1fr)_3.25rem_minmax(0,1fr)] items-stretch gap-y-2 text-left sm:grid-cols-[minmax(0,1fr)_4rem_minmax(0,1fr)]";
@@ -250,7 +255,7 @@ function TreeLegend({ newPairs }: { newPairs: boolean }) {
       </li>
       {newPairs && (
         <li className="flex items-center gap-1.5">
-          <span aria-hidden className="size-3 rounded-xs border border-dashed border-line-hover" />
+          <FlagMark kind="note" />
           New This Patch
         </li>
       )}
@@ -336,11 +341,14 @@ function Option({
             )}
           </span>
         ) : (
-          tier.result === "no-data" && (
-            <span className={`micro inline-flex h-6 items-center rounded-md border border-dashed border-line-hover px-2 text-muted ${end ? "self-end" : "self-start"}`}>
-              {tier.newPair ? "New" : "No Picks Yet"}
-            </span>
-          )
+          tier.result === "no-data" &&
+          (tier.newPair ? (
+            <Flag kind="note" tone="plain" className={`text-xs ${end ? "self-end" : "self-start"}`}>
+              New
+            </Flag>
+          ) : (
+            <span className={`text-xs text-muted ${end ? "self-end" : "self-start"}`}>No Picks Yet</span>
+          ))
         )}
         {line && <span className={`num text-xs ${picked ? "text-accent" : "text-muted"}`}>{line}</span>}
       </span>

@@ -3,6 +3,7 @@ import type { PlayerPlan } from "@/lib/engine/game-plan";
 import type { Story } from "@/lib/engine/story";
 import type { HeroAbilities } from "@/lib/engine/types";
 import { minuteText } from "@/lib/story-axis";
+import { Flag } from "./flag";
 import { HeroFace } from "./hero-frame";
 
 const ITEM_CDN = "https://cdn.cloudflare.steamstatic.com";
@@ -49,7 +50,9 @@ export function StoryPreview({ ready, race, enemyPortrait }: { ready?: number; r
   if (ready === undefined) return <span className="text-sm text-muted">No item minutes yet</span>;
   return (
     <span className="flex flex-col items-start gap-2">
-      <span className="chip chip-accent h-6 px-2.5 text-sm font-medium">Ready at {ready} Min</span>
+      <Flag kind="note" className="text-sm">
+        Ready at {ready} Min
+      </Flag>
       {race && (
         <span className="flex items-center gap-2 text-sm text-muted">
           {enemyPortrait && <HeroFace portrait={enemyPortrait} name={race.theirs.hero} size={24} isEnemy isDecorative />}
