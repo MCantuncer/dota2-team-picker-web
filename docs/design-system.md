@@ -498,6 +498,11 @@ named Show, so no part is a long way down the page (Views and Folds, Can 2026-11
   Five lines are about 500 px at 390 px, where the two-by-two tiles were 1,800. The portrait and the faces shrink in
   two steps so the longest word of a hero name fits down to 320 px, and no name is cut. From 768 px each role is a
   row of four tiles, and from 1280 px a column.
+- **A chosen role's Leaders on a phone is Leader and Five** (Can 2026-11-29, `LeaderRow`): the number 1 keeps its
+  full card; numbers 2 to 6 are one panel of rows (rank, face, name and win rate, then the flag and the change since
+  the last patch), and the Dark Horses are the same rows. A row opens the hero card, as a card's art does. With Carry
+  chosen the view is 4.6 screens at 390 px, where six full cards and four Dark Horse cards were 13.4. Under 375 px the
+  face is smaller so a flag keeps one line. From 768 px every leader and Dark Horse is a card again.
 - **A picked hero is a screen of its own.** Its card takes the place of the switch and the view, under a Back to
   (the view) button, and starts at the top of the screen. Meta's own Stage steps aside for it, since the card has its
   own headline. Back returns to the same place in the view, with the hero still marked on the map and in the table.
