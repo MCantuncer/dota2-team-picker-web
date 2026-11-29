@@ -32,6 +32,13 @@ describe("RoleTabs", () => {
     await userEvent.keyboard("{ArrowRight}");
     expect(onChange).toHaveBeenCalledWith(3);
   });
+
+  it("names every tab for a screen reader and a tooltip, also where a phone shows only the symbol", () => {
+    render(<RoleTabs role={0} onChange={() => {}} />);
+    const names = ["All Roles", "Carry", "Mid", "Offlane", "Soft Support", "Hard Support"];
+    expect(screen.getAllByRole("tab").map((t) => t.title)).toEqual(names);
+    for (const name of names) expect(screen.getByRole("tab", { name })).toBeInTheDocument();
+  });
 });
 
 describe("LeaderCard", () => {
