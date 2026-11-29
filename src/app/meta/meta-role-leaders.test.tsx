@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { HeroRate, MetaDay, MetaExtras, RoleHero } from "@/lib/meta";
-import { DarkHorseCard, LeaderCard, RoleTabs, whyLine } from "./meta-role-leaders";
+import { DarkHorseCard, LeaderCard, RoleLeaders, RoleTabs, whyLine } from "./meta-role-leaders";
 
 const RIKI = { id: 32, name: "Riki", image: "/riki.png", icon: "/riki-icon.png" };
 const HEROES = new Map([
@@ -83,5 +83,34 @@ describe("DarkHorseCard and whyLine", () => {
     expect(whyLine(H, { ...RATE, win: 55.9 }, 4, 2, "7.41")).toBe(
       "Wins 55.9% in Divine and Immortal, 2.5 points more than across all ranks, and up 3.2 points since 7.41 with 4 changes in the patch.",
     );
+  });
+});
+
+describe("RoleLeaders on a phone (Leader and Five)", () => {
+  const MEDUSA: HeroRate = { ...RATE, id: 94, win: 51.1, pick: 3, baseWin: 51.9 };
+  const leaders: RoleHero[] = [H, { rate: MEDUSA, share: 40, extraWins: 300 }];
+  const view = (onSelect = vi.fn()) =>
+    render(<RoleLeaders role={2} pool={20} leaders={leaders} dark={[H]} highs={new Map()} days={DAYS} oldPatch="7.41" extras={EXTRAS} art={ART} heroes={HEROES} onSelect={onSelect} />);
+
+  it("keeps the leader's card and lists the rest as rows that a phone shows in their place", () => {
+    view();
+    expect(screen.getAllByRole("article", { name: "Riki" })[0]).not.toHaveClass("max-md:hidden");
+    expect(screen.getByRole("article", { name: "Medusa" })).toHaveClass("max-md:hidden");
+    const rows = screen.getByRole("list", { name: "Mid Leaders 2 to 2" });
+    expect(rows).toHaveClass("md:hidden");
+    const row = within(rows).getByRole("button");
+    expect(row).toHaveAccessibleName("Medusa: Steady, 51.1% win rate, −0.8 since 7.41. Open Medusa");
+    expect(within(row).getByText("2")).toBeInTheDocument();
+    expect(within(row).getByText("−0.8")).toHaveClass("text-dire");
+  });
+
+  it("lists the Dark Horses as rows with their rise, and a row opens the hero", async () => {
+    const onSelect = vi.fn();
+    view(onSelect);
+    const rows = screen.getByRole("list", { name: "Dark Horses" });
+    const row = within(rows).getByRole("button", { name: /^Riki: Up 3.2 Since 7.41, 53.4% win rate/ });
+    expect(within(row).getByText("Up 3.2 Since 7.41")).toHaveClass("text-radiant");
+    await userEvent.click(row);
+    expect(onSelect).toHaveBeenCalledWith(32);
   });
 });
