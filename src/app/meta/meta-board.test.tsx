@@ -69,6 +69,8 @@ describe("MetaBoard", () => {
 
     expect(screen.getByRole("region", { name: "Riki" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Show" })).toBeNull();
+    // Meta's own opening steps aside for the card; the page keeps its name.
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Meta$/);
     expect(window.location.search).toBe("?view=heroes&hero=32");
     const back = screen.getByRole("button", { name: "Back to Every Hero" });
     expect(back).toHaveFocus();
@@ -77,6 +79,7 @@ describe("MetaBoard", () => {
     await userEvent.click(back);
     expect(await screen.findByRole("group", { name: "Show" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Riki" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).not.toHaveTextContent(/^Meta$/);
     expect(view(/Every Hero/)).toHaveAttribute("aria-pressed", "true");
     expect(window.location.search).toBe("?view=heroes");
     // The hero stays marked in the table, and the keyboard is back on the switch.

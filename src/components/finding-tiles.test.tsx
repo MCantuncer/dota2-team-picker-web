@@ -1,9 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
-import { partFromSearch, ProofFindings, searchForPart, type ProofPart } from "./proof-findings";
+import { partFromSearch, FindingTiles, searchForPart, type FindingPart } from "./finding-tiles";
 
-const PARTS: ProofPart[] = [
+const PARTS: FindingPart[] = [
   { view: "rules", label: "Against Simple Rules", finding: { number: "+0.2", unit: "Points Ahead of the Best Simple Rule" }, panel: <section aria-label="Rules panel" /> },
   { view: "time", label: "Over Time", finding: { number: "10 of 10", unit: "Days with a Gain" }, panel: <section aria-label="Time panel" /> },
   { view: "games", label: "Real Games", finding: null, panel: <section aria-label="Games panel" /> },
@@ -32,9 +32,9 @@ describe("searchForPart", () => {
   });
 });
 
-describe("ProofFindings", () => {
+describe("FindingTiles", () => {
   it("shows every finding as a tile and the first tile's panel", () => {
-    render(<ProofFindings parts={PARTS} />);
+    render(<FindingTiles parts={PARTS} />);
     expect(tile(/^Against Simple Rules/)).toHaveAccessibleName("Against Simple Rules +0.2 Points Ahead of the Best Simple Rule");
     expect(tile(/^Against Simple Rules/)).toHaveAttribute("aria-pressed", "true");
     expect(tile(/^Over Time/)).toHaveAttribute("aria-pressed", "false");
@@ -43,7 +43,7 @@ describe("ProofFindings", () => {
   });
 
   it("swaps the panel in place and names it in the address without a new history entry", async () => {
-    render(<ProofFindings parts={PARTS} />);
+    render(<FindingTiles parts={PARTS} />);
     const entries = window.history.length;
     await userEvent.click(tile(/^Over Time/));
     expect(tile(/^Over Time/)).toHaveAttribute("aria-pressed", "true");
@@ -57,18 +57,18 @@ describe("ProofFindings", () => {
 
   it("opens the part a link names", () => {
     window.history.replaceState(null, "", "?view=games");
-    render(<ProofFindings parts={PARTS} />);
+    render(<FindingTiles parts={PARTS} />);
     expect(tile(/^Real Games/)).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("region", { name: "Games panel" })).toBeInTheDocument();
   });
 
   it("shows a part without a finding by its name alone", () => {
-    render(<ProofFindings parts={PARTS} />);
+    render(<FindingTiles parts={PARTS} />);
     expect(tile(/^Real Games/)).toHaveAccessibleName("Real Games");
   });
 
   it("draws nothing without parts", () => {
-    const { container } = render(<ProofFindings parts={[]} />);
+    const { container } = render(<FindingTiles parts={[]} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { HeroPortrait } from "@/components/hero-frame";
-import { useState } from "react";
 import { ItemButton } from "@/components/item-card";
 import { PositionIcon } from "@/components/position-icon";
 import { POSITION_NAMES } from "@/lib/draft";
@@ -33,13 +32,26 @@ function ItemIcon({ id, art, className }: { id: number; art: ItemArt; className:
 
 /**
  * The share of the hero's games of this patch that ended with each item, in Core, Common and Situational, with its
- * neutral items under them. Opens on the page's role filter when the hero has a build there, else every role.
+ * neutral items under them. The card holds which role's build is shown (`buildPosition`), so its Build tile reads
+ * the same one.
  */
-export function BuildPanel({ hero, extras, role, art, patch }: { hero: MetaHero; extras: MetaExtras; role: number; art: ItemArt; patch: string }) {
+export function BuildPanel({
+  hero,
+  extras,
+  position,
+  onPosition,
+  art,
+  patch,
+}: {
+  hero: MetaHero;
+  extras: MetaExtras;
+  position: number;
+  onPosition: (position: number) => void;
+  art: ItemArt;
+  patch: string;
+}) {
   const builds = extras.builds[hero.id] ?? {};
   const positions = [0, 1, 2, 3, 4, 5].filter((p) => builds[p]);
-  const [picked, setPicked] = useState<number | null>(null);
-  const position = picked !== null && builds[picked] ? picked : builds[role] ? role : 0;
   const build = builds[position];
 
   return (
@@ -62,7 +74,7 @@ export function BuildPanel({ hero, extras, role, art, patch }: { hero: MetaHero;
                 aria-pressed={position === p}
                 aria-label={p ? POSITION_NAMES[p - 1] : "All Roles"}
                 title={p ? POSITION_NAMES[p - 1] : "All Roles"}
-                onClick={() => setPicked(p)}
+                onClick={() => onPosition(p)}
                 className="inline-flex items-center gap-2"
               >
                 {/* Six tabs must fit the card: icons alone under 1024, and All for All Roles on a phone. */}

@@ -1,7 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { MetaExtras } from "@/lib/meta";
+import { buildPosition, type MetaExtras } from "@/lib/meta";
 import { BuildPanel, MatchupsPanel, NewItems } from "./meta-hero-extras";
 
 const RIKI = { id: 32, name: "Riki", image: "/riki.png", icon: "/riki-icon.png" };
@@ -34,9 +35,16 @@ const EXTRAS: MetaExtras = {
   items: {},
 };
 
+/** The panel as the hero card holds it: the card keeps which role's build is shown. */
+function Build({ hero = RIKI, role }: { hero?: typeof RIKI; role: number }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const position = buildPosition(EXTRAS.builds[hero.id] ?? {}, role, picked);
+  return <BuildPanel hero={hero} extras={EXTRAS} position={position} onPosition={setPicked} art={ART} patch="7.42" />;
+}
+
 describe("BuildPanel", () => {
   it("shows the build in Core and Common with shares, and switches role", async () => {
-    render(<BuildPanel hero={RIKI} extras={EXTRAS} role={0} art={ART} patch="7.42" />);
+    render(<Build role={0} />);
     expect(screen.getByText("Share of 100 Riki games that ended with each item")).toBeInTheDocument();
     const core = screen.getByRole("heading", { name: "Core" }).parentElement!;
     expect(within(core).getByText("Power Treads")).toBeInTheDocument();
@@ -49,12 +57,12 @@ describe("BuildPanel", () => {
   });
 
   it("opens on the page's role when the hero has a build there", () => {
-    render(<BuildPanel hero={RIKI} extras={EXTRAS} role={2} art={ART} patch="7.42" />);
+    render(<Build role={2} />);
     expect(screen.getByRole("button", { name: "Mid" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("says builds are being counted when the hero has none yet", () => {
-    render(<BuildPanel hero={{ ...RIKI, id: 1 }} extras={EXTRAS} role={0} art={ART} patch="7.42" />);
+    render(<Build hero={{ ...RIKI, id: 1 }} role={0} />);
     expect(screen.getByText(/Builds are being counted/)).toBeInTheDocument();
   });
 });

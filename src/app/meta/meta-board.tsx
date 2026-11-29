@@ -167,24 +167,29 @@ export function MetaBoard({ meta, heroes, art, release }: { meta: MetaFile; hero
 
   return (
     <div className="grid gap-8">
-      <PageStage
-        name="Meta"
-        title={verdict?.title ?? "What Ranked Players Pick and Win With"}
-        portrait={verdict ? byId.get(verdict.heroId)?.image : undefined}
-        facts={
-          <>
-            <span className="chip chip-accent num">{release.name}</span>
-            <span>
-              {release.isNew ? "New Patch" : "Patch"}, Day {release.day}
-            </span>
-            <span>
-              {games.toLocaleString("en-US")} ranked games{group ? ` in ${group.name}` : ""} {release.reach}
-            </span>
-          </>
-        }
-      >
-        {verdict?.line ?? "Too few games at this rank and role yet."}
-      </PageStage>
+      {/* A hero's card is a screen of its own: Meta's opening steps aside for it and the page keeps its name. */}
+      {rate ? (
+        <h1 className="sr-only">Meta</h1>
+      ) : (
+        <PageStage
+          name="Meta"
+          title={verdict?.title ?? "What Ranked Players Pick and Win With"}
+          portrait={verdict ? byId.get(verdict.heroId)?.image : undefined}
+          facts={
+            <>
+              <span className="chip chip-accent num">{release.name}</span>
+              <span>
+                {release.isNew ? "New Patch" : "Patch"}, Day {release.day}
+              </span>
+              <span>
+                {games.toLocaleString("en-US")} ranked games{group ? ` in ${group.name}` : ""} {release.reach}
+              </span>
+            </>
+          }
+        >
+          {verdict?.line ?? "Too few games at this rank and role yet."}
+        </PageStage>
+      )}
       <div className="grid gap-3.5">
         <RoleTabs role={role} onChange={setRole} />
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">

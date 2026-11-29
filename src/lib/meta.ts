@@ -1,5 +1,6 @@
 import { SUPABASE_URL } from "@/lib/supabase/env";
 import type { ItemInfo, NeutralItem } from "@/lib/engine/types";
+import type { Finding } from "@/lib/finding";
 
 /**
  * The Meta page numbers, built by the backend's refresh (services/engine/src/data/meta.ts) into meta.json in the
@@ -429,6 +430,58 @@ export function buildGroups(build: HeroBuild): { name: string; items: { id: numb
     name: g.name,
     items: items.filter((it) => it.share >= g.min && (i === 0 || it.share < BUILD_GROUPS[i - 1]!.min)),
   })).filter((g) => g.items.length > 0);
+}
+
+/**
+ * Which of a hero's builds its card shows: the one picked on the card, else the page's role when the hero has a build
+ * in it, else every role (0).
+ */
+export function buildPosition(builds: Record<string, HeroBuild>, role: number, picked: number | null): number {
+  if (picked !== null && builds[picked]) return picked;
+  return builds[role] ? role : 0;
+}
+
+/**
+ * A build's `count` most finished core items (CORE_COST and up) with their share of its games in percent, most
+ * first. Boots and a wand end most games whatever the build, so they say nothing about it; they count only for a
+ * build with no core item.
+ */
+export function topItems(build: HeroBuild, items: Record<string, ItemInfo>, count: number): { id: number; share: number }[] {
+  const all = build.items.map(([id, games]) => ({ id, share: (games / build.games) * 100 })).sort((a, b) => b.share - a.share || a.id - b.id);
+  const core = all.filter((it) => (items[it.id]?.cost ?? 0) >= CORE_COST);
+  return (core.length ? core : all).slice(0, count);
+}
+
+/** Win Rate as a Finding Tile: the rate, and how far it moved since the patch before. */
+export function winFinding(rate: HeroRate, oldPatch: string): Finding {
+  const delta = change(rate, "win");
+  return { number: `${rate.win.toFixed(1)}%`, unit: delta === null ? "New This Patch" : `${signed(delta)} Points vs ${oldPatch}` };
+}
+
+/** Build as a Finding Tile: the share of the build's games that ended with its most finished core item. Null with no items. */
+export function buildFinding(build: HeroBuild | undefined, items: Record<string, ItemInfo>, itemName: (id: number) => string | undefined): Finding | null {
+  const top = build ? topItems(build, items, 1)[0] : undefined;
+  if (!top) return null;
+  return { number: `${Math.round(top.share)}%`, unit: `Finish ${itemName(top.id) ?? "the Top Item"}` };
+}
+
+/**
+ * The matchup a hero's card leads with: the enemy it wins least against, or, when it has no losing matchups, the one
+ * it wins most against. Only enemies the page knows (`isKnown`) count; ties go to the one with more games.
+ */
+export function keyMatchup(
+  matchups: { best: Matchup[]; worst: Matchup[] } | undefined,
+  isKnown: (id: number) => boolean,
+): { id: number; rate: number; isWorst: boolean } | null {
+  const worst = (matchups?.worst ?? []).filter((m) => isKnown(m[0])).sort((a, b) => a[1] - b[1] || b[2] - a[2])[0];
+  if (worst) return { id: worst[0], rate: worst[1], isWorst: true };
+  const best = (matchups?.best ?? []).filter((m) => isKnown(m[0])).sort((a, b) => b[1] - a[1] || b[2] - a[2])[0];
+  return best ? { id: best[0], rate: best[1], isWorst: false } : null;
+}
+
+/** Matchups as a Finding Tile: the hero's win rate against its key matchup. */
+export function matchupFinding(key: { rate: number; isWorst: boolean }, enemyName: string): Finding {
+  return { number: `${key.rate.toFixed(1)}%`, unit: `Against ${enemyName}, the ${key.isWorst ? "Worst" : "Best"}` };
 }
 
 /** Every item id the extras show, neutral items included, for loading their names and pictures. */

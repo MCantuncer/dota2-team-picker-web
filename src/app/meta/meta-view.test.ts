@@ -27,6 +27,9 @@ describe("searchForScreen", () => {
 
   it("keeps what else the address carries", () => {
     expect(searchForScreen("?ref=mail", { view: "map", hero: null })).toBe("?ref=mail&view=map");
+    // A card's chosen tile belongs to that card.
+    expect(searchForScreen("?view=heroes&hero=5&part=build", { view: "heroes", hero: 8 })).toBe("?view=heroes&hero=8");
+    expect(searchForScreen("?view=heroes&hero=5&part=build", { view: "heroes", hero: null })).toBe("?view=heroes");
   });
 });
 

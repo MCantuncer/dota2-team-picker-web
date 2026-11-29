@@ -453,15 +453,16 @@ named Show, so no part is a long way down the page (Views and Folds, Can 2026-11
   Movers (Winners and Losers), Map, New Items and Every Hero. The switch fills the width on a phone, where the two
   long names are Items and Heroes. A view with nothing to show has no button.
 - **A picked hero is a screen of its own.** Its card takes the place of the switch and the view, under a Back to
-  (the view) button, and starts at the top of the screen. Back returns to the same place in the view, with the hero
-  still marked on the map and in the table.
+  (the view) button, and starts at the top of the screen. Meta's own Stage steps aside for it, since the card has its
+  own headline. Back returns to the same place in the view, with the hero still marked on the map and in the table.
 - **The address names the screen** (`/meta?view=map&hero=82`, `src/app/meta/meta-view.ts`), so a link opens it. A
   view changes the address in place; a hero card is a history entry, so the browser's Back closes it.
 
 ## Finding Tiles
 
 Where the parts of a page are the evidence for its verdict, the switch between them says what each one found: the
-Finding Tiles (`src/app/proof/proof-findings.tsx`, Can 2026-11-29). Do Our Picks Win? has them under its Stage.
+Finding Tiles (`src/components/finding-tiles.tsx`, Can 2026-11-29). Do Our Picks Win? has them under its Stage, and
+a hero's card on Meta has them in its head.
 
 - **A tile is a part's finding as one figure:** the part's name (14px semibold), the number (`text-xl`, `text-lg` on
   a phone) and what it counts in a few Title Cased words ("+0.2, Points Ahead of the Best Simple Rule", "10 of 10,
@@ -474,6 +475,13 @@ Finding Tiles (`src/app/proof/proof-findings.tsx`, Can 2026-11-29). Do Our Picks
 - **One panel under the row:** the chosen tile's panel, with its own Verdict Title. The first tile is open on
   arrival, and the address names another (`/proof?view=time`), changed in place like a view.
 - **What is not evidence folds:** How We Test is a Fold under the panel, with the games and picks counted as its fact.
+- **A hero's card on Meta** (`src/app/meta/meta-hero-card.tsx`): Win Rate ("48.8%, −3.8 Points vs 7.41"), Build
+  ("67%, Finish Battle Fury": the most finished core item, `buildFinding`) and Matchups ("39.2%, Against Riki, the
+  Worst": the enemy it wins least against, `keyMatchup`), from rules in `src/lib/meta.ts`. The three stand in one
+  row inside the card's head, on a phone too (under 380px two side by side and the third across both). A tile may carry a picture of what its figure is about at the right
+  (the build's two top items, the enemy's portrait); a phone leaves it out. Pick rate, ban rate and games are a line
+  under the hero's name. The Build tile follows the role picked in the Build panel. Lane Tactics is not a finding, so
+  it keeps its own row under the panel. The address names the tile (`&part=build`), and it resets with the hero.
 
 A page's views and tiles read and write the address through `src/lib/address-search.ts`.
 
