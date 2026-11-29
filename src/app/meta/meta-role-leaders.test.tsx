@@ -59,6 +59,14 @@ describe("LeaderCard", () => {
     expect(onSelect).toHaveBeenCalledWith(94);
   });
 
+  it("flags a leader with a marked word, not a boxed tag", () => {
+    render(<LeaderCard h={H} i={0} all={[H]} {...props} onSelect={() => {}} />);
+    const flag = screen.getByText("Top Mid");
+    expect(flag).toHaveClass("text-accent");
+    expect(flag.querySelector("svg")).toBeInTheDocument();
+    expect(flag.className).not.toMatch(/\b(bg-|ring-|rounded)/);
+  });
+
   it("says builds are being counted for a role without one", () => {
     render(<LeaderCard h={H} i={1} all={[H]} {...props} role={1} onSelect={() => {}} />);
     expect(screen.getByText("Builds are being counted for this role.")).toBeInTheDocument();
@@ -68,7 +76,7 @@ describe("LeaderCard", () => {
 describe("DarkHorseCard and whyLine", () => {
   it("shows the rise since the patch before", () => {
     render(<DarkHorseCard h={H} {...props} onSelect={() => {}} />);
-    expect(screen.getByText("Up 3.2 Since 7.41")).toBeInTheDocument();
+    expect(screen.getByText("Up 3.2 Since 7.41")).toHaveClass("text-radiant");
   });
 
   it("builds a sentence from the hero's own numbers", () => {
