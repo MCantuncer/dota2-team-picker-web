@@ -98,15 +98,12 @@ const Num = ({ value }: { value: number }) => (
   <span className={`font-semibold tabular-nums ${value < 0 ? "text-dire" : "text-fg"}`}>{signed(value)}</span>
 );
 
+/** A fact beside a number: its symbol and a few words set as text, with no box. The one that applies is lit. */
 function Chip({ icon, children, isOn = false }: { icon?: IconName; children: ReactNode; isOn?: boolean }) {
   return (
-    <span
-      className={`micro flex min-h-7 items-center gap-1.5 rounded-md px-2 py-1 ${
-        isOn ? "bg-surface text-fg ring-1 ring-line-control ring-inset" : "text-muted ring-1 ring-line ring-inset"
-      }`}
-    >
+    <span className={`micro flex min-h-6 items-center gap-1.5 ${isOn ? "font-semibold text-fg" : "text-muted"}`}>
       {icon && (
-        <span className="text-muted">
+        <span className={isOn ? "text-accent" : "text-muted"}>
           <Icon name={icon} />
         </span>
       )}
@@ -206,7 +203,7 @@ function PairExplain({ p, kind, heroName, hero, learned }: { p: PairWhy; kind: "
   return (
     <>
       <Track expected={p.expected} counted={p.counted} seen={seen} />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-x-4 gap-y-1.5">
         <Chip icon={kind === "counter" ? "swords" : "users"}>
           <Face id={p.heroId} hero={hero} size={18} isEnemy={kind === "counter"} />
           <span className="text-fg tabular-nums">{p.seen ? games(p.seen.games) : 0}</span> Games
@@ -236,7 +233,7 @@ function MetaExplain({ why }: { why: PickWhy }) {
   return (
     <>
       <Track expected={0.5} counted={m.rate} seen={seen} expectedLabel="Even" />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-x-4 gap-y-1.5">
         <Chip icon="trend">
           <span className="text-fg tabular-nums">{games(m.seen.games)}</span> Games
           {m.bracket ? ` at ${RANK_NAMES[(m.bracket as RankBracket) - 1]}` : " at All Ranks"}
@@ -292,7 +289,7 @@ function RoleFitExplain({ why }: { why: PickWhy }) {
           ))}
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
         {!f.isMeasured && <Chip icon="alert">Guessed from Lanes</Chip>}
         <Equation terms={[]} result={f.points} />
       </div>
@@ -343,16 +340,16 @@ function FlexExplain({ why }: { why: PickWhy }) {
   const f = why.flex;
   return (
     <>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
         {f.positions.map((p) => (
-          <span key={p.position} className="flex h-10 items-center gap-2 rounded-md px-2.5 text-sm text-fg ring-1 ring-line ring-inset">
+          <span key={p.position} className="flex items-center gap-2 text-sm text-fg">
             <PositionIcon position={p.position} size={14} />
             {POSITION_NAMES[p.position - 1]}
             <span className="text-muted tabular-nums">{Math.round(p.share * 100)}%</span>
           </span>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <Chip icon="clock">
           <span className="text-fg tabular-nums">{f.picksSoFar}</span> of 10 Picked
         </Chip>
@@ -370,7 +367,7 @@ function ComfortExplain({ why, item, owner }: { why: PickWhy; item: WhyItem; own
     return (
       <>
         <Track expected={0.5} counted={r.counted} seen={r.wins / r.games} expectedLabel="Even" />
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-x-4 gap-y-1.5">
           <Chip icon="helmet">
             <span className="text-fg tabular-nums">{r.wins}</span> Won of <span className="text-fg tabular-nums">{r.games}</span>
           </Chip>
@@ -387,7 +384,7 @@ function ComfortExplain({ why, item, owner }: { why: PickWhy; item: WhyItem; own
   }
   // The comfort parts side by side, the one the line is about marked: the same points for every hero in the list.
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-x-4 gap-y-1.5">
       <Chip icon="heart" isOn={item === "favorite"}>
         In {whose} Heroes <Num value={c.favorite} />
       </Chip>
@@ -412,7 +409,7 @@ function SafetyExplain({ why, item, focus, hero }: { why: PickWhy; item: WhyItem
     if (!g) return null;
     return (
       <>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
           <Face id={g.heroId} hero={hero} size={32} isEnemy />
           <Chip icon="alert">Hard Counter, Still Open</Chip>
         </div>

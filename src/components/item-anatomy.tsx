@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Flag } from "./flag";
 import type { ItemAbility, ItemInfo } from "@/lib/engine/types";
 import { RECIPE_IMG, recipeOf, type RecipePart } from "@/lib/item-recipe";
 
@@ -51,7 +52,7 @@ function Drop() {
 }
 
 /**
- * One spell: a copper "Active" tag (a quiet "Passive" one) before its name, the cooldown and mana on the right, then
+ * One spell: a copper Active flag (a quiet grey Passive) before its name, the cooldown and mana on the right, then
  * its text and its number lines as a label over each value. No box of its own: a hairline above sets it apart.
  */
 function SpellBox({ spell, cooldown, manaCost }: { spell: ItemAbility; cooldown?: number; manaCost?: number }) {
@@ -59,9 +60,13 @@ function SpellBox({ spell, cooldown, manaCost }: { spell: ItemAbility; cooldown?
   return (
     <li className="flex flex-col gap-2.5 border-t border-line pt-[1.125rem]">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <span className={`rounded-md px-2 text-xs leading-[1.125rem] font-medium ${used ? "bg-accent-tint text-accent" : "bg-raised text-muted"}`}>
-          {used ? "Active" : "Passive"}
-        </span>
+        {used ? (
+          <Flag kind="note" className="text-xs">
+            Active
+          </Flag>
+        ) : (
+          <span className="text-xs font-medium text-muted">Passive</span>
+        )}
         <span className="sr-only">: </span>
         <span className="mr-auto text-base leading-[1.375rem] font-semibold tracking-[-0.01em] text-fg">{spell.name}</span>
         <span className="flex items-center gap-3.5">
