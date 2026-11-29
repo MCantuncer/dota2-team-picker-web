@@ -1,4 +1,5 @@
 import { SUPABASE_URL } from "@/lib/supabase/env";
+import type { Finding } from "./finding";
 
 /**
  * The Proof Page numbers, built once a day by the backend's refresh (services/engine/src/backtest/proof.ts) into
@@ -124,15 +125,6 @@ function rivalsGap(rivals: Record<Rival, Pick<Lift, "lift">>): number | null {
   const others = [rivals.meta.lift, rivals.popular.lift].filter((l) => l !== null);
   if (rivals.engine.lift === null || others.length === 0) return null;
   return Math.round((shownPoints(rivals.engine.lift) - Math.max(...others.map(shownPoints))) * 10) / 10;
-}
-
-/**
- * A panel's finding as its Finding Tile shows it: one number and what it counts ("+0.2", "Points Ahead of the Best
- * Simple Rule"). It is the panel's title as a figure, from the same rule, so the tile and the title never disagree.
- */
-export interface Finding {
-  number: string;
-  unit: string;
 }
 
 /** Against Simple Rules as a tile: how far our lift is from the better simple rule's, signed. */

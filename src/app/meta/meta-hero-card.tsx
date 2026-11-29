@@ -1,26 +1,57 @@
-import { HeroArt, HeroStage, type HeroArtPlacement } from "@/components/hero-frame";
+"use client";
+
+import Image from "next/image";
+import { useState, type ReactNode } from "react";
+import { FindingTileRow, useChosenPart, type FindingPart } from "@/components/finding-tiles";
+import { HeroArt, HeroPortrait, HeroStage, type HeroArtPlacement } from "@/components/hero-frame";
 import { PositionLabel } from "@/components/position-label";
 import { RankMedal } from "@/components/rank-medal";
-import { banChange, change, dayLabel, RANK_GROUPS, signed, type BanRate, type HeroRate, type MetaDay, type MetaExtras, type RankSlice } from "@/lib/meta";
+import {
+  buildFinding,
+  buildPosition,
+  change,
+  dayLabel,
+  keyMatchup,
+  matchupFinding,
+  RANK_GROUPS,
+  signed,
+  topItems,
+  winFinding,
+  type BanRate,
+  type HeroRate,
+  type MetaDay,
+  type MetaExtras,
+  type RankSlice,
+} from "@/lib/meta";
 import type { MetaHero } from "./meta-board";
+import { HERO_PART } from "./meta-view";
 import { BuildPanel, MatchupsPanel, type ItemArt } from "./meta-hero-extras";
 import { MetaLaneTactics } from "./meta-lane-tactics";
 
 /** The card's render: head and shoulders, the face a little above the middle. It scales with the frame. */
 const CARD_ART: HeroArtPlacement = { width: 496, at: [0.5, 0.4], frameWidth: 320 };
 
-function Stat({ label, value, delta, note, since }: { label: string; value: string; delta?: number | null; note?: string; since?: string }) {
+/** The card's one figure where it has no other part to switch to: the win rate and its change. */
+function WinStat({ rate, oldPatch }: { rate: HeroRate; oldPatch: string }) {
+  const delta = change(rate, "win");
   return (
-    <div className="grid min-w-0 content-start gap-0.5 rounded-lg bg-surface px-3 py-3 ring-1 ring-inset ring-line-strong sm:px-3.5">
-      <span className="text-sm text-muted">{label}</span>
-      <span className="text-lg font-semibold leading-tight tabular-nums text-fg sm:text-xl">{value}</span>
-      {delta !== undefined && delta !== null ? (
-        <span className={`text-xs sm:text-sm ${delta >= 0 ? "text-radiant" : "text-dire"}`}>{signed(delta)} vs {since}</span>
+    <div className="grid min-w-0 content-start gap-0.5 justify-self-start rounded-lg bg-surface px-3 py-3 ring-1 ring-inset ring-line-strong sm:px-3.5">
+      <span className="text-sm text-muted">Win Rate</span>
+      <span className="text-lg font-semibold leading-tight tabular-nums text-fg sm:text-xl">{rate.win.toFixed(1)}%</span>
+      {delta !== null ? (
+        <span className={`text-xs sm:text-sm ${delta >= 0 ? "text-radiant" : "text-dire"}`}>
+          {signed(delta)} vs {oldPatch}
+        </span>
       ) : (
-        <span className="text-xs text-muted sm:text-sm">{note ?? "New this patch"}</span>
+        <span className="text-xs text-muted sm:text-sm">New this patch</span>
       )}
     </div>
   );
+}
+
+/** A number in the line of facts under the hero's name. */
+function Fact({ children }: { children: ReactNode }) {
+  return <span className="num font-semibold text-fg">{children}</span>;
 }
 
 /** Win rate per day on a chart with ticks, the patch before's win rate dashed. */
@@ -146,7 +177,10 @@ function RankRows({ byRank }: { byRank: (HeroRate | undefined)[] }) {
   );
 }
 
-/** The selected hero: art, roles and headline numbers, then its win rate by day and by rank. */
+/**
+ * The selected hero: art, roles and the line of facts, then its Finding Tiles (Win Rate, Build, Matchups) with the
+ * chosen one's panel under the head, and Lane Tactics. See docs/design-system.md, Finding Tiles.
+ */
 export function HeroCard({
   hero,
   rate,
@@ -178,6 +212,76 @@ export function HeroCard({
   onSelect: (id: number) => void;
 }) {
   const group = RANK_GROUPS.find((g) => g.slice === slice);
+  // The build's role picked on the card lasts while the same hero and page role are open.
+  const owner = `${hero.id}-${role}`;
+  const [pickedBuild, setPickedBuild] = useState<{ owner: string; position: number } | null>(null);
+  const builds = extras?.builds[hero.id] ?? {};
+  const position = buildPosition(builds, role, pickedBuild?.owner === owner ? pickedBuild.position : null);
+  const build = builds[position];
+  const matchup = keyMatchup(extras?.matchups[hero.id], (id) => heroes.has(id));
+  const enemy = matchup ? heroes.get(matchup.id) : undefined;
+
+  const parts: FindingPart[] = [
+    {
+      view: "win",
+      label: "Win Rate",
+      finding: winFinding(rate, oldPatch),
+      panel: (
+        <>
+          <div className="grid min-w-0 content-start gap-4 rounded-xl bg-raised p-4 sm:p-5 ring-1 ring-inset ring-line-strong">
+            <h3 className="font-semibold text-fg">Win Rate by Day</h3>
+            <div className="max-sm:hidden">
+              <DayChart rate={rate} days={days} W={520} H={220} />
+            </div>
+            <div className="sm:hidden">
+              <DayChart rate={rate} days={days} W={280} H={190} />
+            </div>
+          </div>
+          <div className="grid min-w-0 content-start gap-4 rounded-xl bg-raised p-4 sm:p-5 ring-1 ring-inset ring-line-strong">
+            <h3 className="font-semibold text-fg">Win Rate by Rank</h3>
+            <RankRows byRank={byRank} />
+          </div>
+        </>
+      ),
+    },
+  ];
+  if (extras) {
+    parts.push({
+      view: "build",
+      label: "Build",
+      finding: buildFinding(build, extras.items, (id) => art[id]?.name),
+      picture: build
+        ? topItems(build, extras.items, 2).map((it) =>
+            art[it.id] ? <Image key={it.id} src={art[it.id]!.image} alt="" width={88} height={64} className="h-7 w-[2.375rem] rounded-md object-cover" /> : null,
+          )
+        : undefined,
+      panel: (
+        <BuildPanel
+          hero={hero}
+          extras={extras}
+          position={position}
+          onPosition={(p) => setPickedBuild({ owner, position: p })}
+          art={art}
+          patch={patch}
+        />
+      ),
+    });
+    if (matchup && enemy) {
+      parts.push({
+        view: "matchups",
+        label: "Matchups",
+        finding: matchupFinding(matchup, enemy.name),
+        picture: (
+          <span className="w-[3.125rem]">
+            <HeroPortrait portrait={enemy.image} size={50} />
+          </span>
+        ),
+        panel: <MatchupsPanel hero={hero} extras={extras} heroes={heroes} onSelect={onSelect} />,
+      });
+    }
+  }
+  const chosen = useChosenPart(parts, HERO_PART) ?? parts[0]!;
+
   return (
     <section aria-label={hero.name} className="grid gap-4 rounded-xl border border-line bg-surface p-3 sm:p-6 lg:grid-cols-2">
       <div className="grid items-center gap-5 rounded-xl bg-raised p-4 ring-1 ring-inset ring-line-strong sm:grid-cols-[13rem_minmax(0,1fr)] sm:p-5 lg:col-span-2 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-x-6">
@@ -195,41 +299,32 @@ export function HeroCard({
               ))}
             </div>
           )}
+          <p className="text-sm text-pretty text-muted">
+            <Fact>{rate.pick.toFixed(1)}%</Fact> pick rate,{" "}
+            {ban && (
+              <>
+                <Fact>{ban.ban.toFixed(1)}%</Fact> ban rate,{" "}
+              </>
+            )}
+            <Fact>{rate.games.toLocaleString("en-US")}</Fact> games {group ? `in ${group.name}` : "this patch"}
+          </p>
         </div>
-        <div className={`grid gap-2 sm:col-span-2 sm:gap-3 lg:col-span-1 lg:self-start ${ban ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
-          <Stat label="Win Rate" value={`${rate.win.toFixed(1)}%`} delta={change(rate, "win")} since={oldPatch} />
-          <Stat label="Pick Rate" value={`${rate.pick.toFixed(1)}%`} delta={change(rate, "pick")} since={oldPatch} />
-          {ban && (
-            <Stat
-              label="Ban Rate"
-              value={`${ban.ban.toFixed(1)}%`}
-              delta={banChange(ban)}
-              since={oldPatch}
-              note={`${ban.games.toLocaleString("en-US")} games sampled`}
+        <div className="sm:col-span-2 lg:col-span-1 lg:self-start">
+          {parts.length > 1 ? (
+            <FindingTileRow
+              parts={parts}
+              chosen={chosen}
+              param={HERO_PART}
+              // The tiles stand in one row inside the head, on a phone too, so their sides are tighter there. Under
+              // 380px three do not fit their lines: two stand side by side and the third runs across both.
+              columns={`${parts.length === 3 ? "grid-cols-3 max-[379px]:grid-cols-2 max-[379px]:[&>:last-child]:col-span-2" : "grid-cols-2"} max-sm:[&>button]:px-2.5`}
             />
+          ) : (
+            <WinStat rate={rate} oldPatch={oldPatch} />
           )}
-          <Stat label="Games" value={rate.games.toLocaleString("en-US")} note={group ? group.name : "This patch"} />
         </div>
       </div>
-      <div className="grid min-w-0 content-start gap-4 rounded-xl bg-raised p-4 sm:p-5 ring-1 ring-inset ring-line-strong">
-        <h3 className="font-semibold text-fg">Win Rate by Day</h3>
-        <div className="max-sm:hidden">
-          <DayChart rate={rate} days={days} W={520} H={220} />
-        </div>
-        <div className="sm:hidden">
-          <DayChart rate={rate} days={days} W={280} H={190} />
-        </div>
-      </div>
-      <div className="grid min-w-0 content-start gap-4 rounded-xl bg-raised p-4 sm:p-5 ring-1 ring-inset ring-line-strong">
-        <h3 className="font-semibold text-fg">Win Rate by Rank</h3>
-        <RankRows byRank={byRank} />
-      </div>
-      {extras && (
-        <>
-          <BuildPanel key={`${hero.id}-${role}`} hero={hero} extras={extras} role={role} art={art} patch={patch} />
-          <MatchupsPanel hero={hero} extras={extras} heroes={heroes} onSelect={onSelect} />
-        </>
-      )}
+      {chosen.panel}
       <MetaLaneTactics hero={hero} role={role} roles={rate.roles} heroes={heroes} />
     </section>
   );

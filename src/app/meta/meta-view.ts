@@ -13,6 +13,12 @@ export interface MetaScreen {
   hero: number | null;
 }
 
+/**
+ * The hero card's chosen Finding Tile in the address (`&part=build`). It belongs to one card, so it leaves the
+ * address whenever the screen changes.
+ */
+export const HERO_PART = "part";
+
 /** Reads the screen from the address (`?view=map&hero=82`). Anything else there opens Leaders. */
 export function screenFromSearch(search: string): MetaScreen {
   const params = new URLSearchParams(search);
@@ -24,6 +30,7 @@ export function screenFromSearch(search: string): MetaScreen {
 /** The address for a screen. Leaders is the page itself, so it is not named; other parameters are kept. */
 export function searchForScreen(search: string, screen: MetaScreen): string {
   const params = new URLSearchParams(search);
+  params.delete(HERO_PART);
   if (screen.view === "leaders") params.delete("view");
   else params.set("view", screen.view);
   if (screen.hero === null) params.delete("hero");
