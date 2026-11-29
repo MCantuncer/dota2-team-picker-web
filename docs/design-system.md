@@ -666,7 +666,8 @@ The Skills and Talents tab (`components/skill-plan-card.tsx`, `components/skill-
   ability icon, the talent mark in an accent tint, or a dashed No Point cell. The grid is the game's skill build table.
 - **Talent tree**: level 25 on top, mirrored; the pick is lit (semibold, copper share bar), the other side muted with
   a line-control bar. Bars are the share of recent high-rank games that took each talent, with the number beside;
-  a Players Split flag when the two shares are under 15 points apart.
+  a Players Split flag when the two shares are under 15 points apart. A talent new this patch has the New flag
+  (the diamond, also in the legend) in place of its bar; one nobody took yet says No Picks Yet in plain grey text.
 
 ## Lane Board
 
