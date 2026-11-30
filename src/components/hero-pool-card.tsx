@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { isPoolCardHidden, POSITION_WORDS, type PoolCard } from "@/lib/pool-cards";
+import { isPoolAskedOnPage, isPoolCardHidden, onPoolCardAnswered, POSITION_WORDS, type PoolCard } from "@/lib/pool-cards";
 import { createClient } from "@/lib/supabase/client";
 import { dockedRoom } from "./docked-room";
 import { Icon } from "./icon";
@@ -15,13 +15,12 @@ const DONE_MS = 4000;
 
 /**
  * "Add Monkey King to your carry heroes?" with Yes and No, bottom right on any page but the
- * draft and the sign in and join flows. Waits while a party invite or captain request is up
+ * draft, the sign in and join flows, and My Heroes (which lists the same ask on its position). Waits while a party invite or captain request is up
  * (they carry data-urgent-prompt). Never takes focus; Escape inside it and the close button
  * mean "ask me later" (3 days), never No.
  */
 export function HeroPoolCard({ card, heroName, heroImage }: { card: PoolCard; heroName: string; heroImage: string | null }) {
   const supabase = useMemo(() => createClient(), []);
-  const router = useRouter();
   const pathname = usePathname();
   const [state, setState] = useState<"open" | "added" | "gone">("open");
   const [busy, setBusy] = useState(false);
@@ -34,7 +33,10 @@ export function HeroPoolCard({ card, heroName, heroImage }: { card: PoolCard; he
     return () => clearTimeout(timer);
   }, [state]);
 
-  if (state === "gone" || isPoolCardHidden(pathname)) return null;
+  // Answered on My Heroes, where this card stays away: do not ask again on the next page.
+  useEffect(() => onPoolCardAnswered(card.id, () => setState("gone")), [card.id]);
+
+  if (state === "gone" || isPoolCardHidden(pathname) || isPoolAskedOnPage(pathname)) return null;
 
   const answer = async (choice: Answer) => {
     setBusy(true);
@@ -42,13 +44,7 @@ export function HeroPoolCard({ card, heroName, heroImage }: { card: PoolCard; he
     setBusy(false);
     if (error) return setError("Your answer wasn't saved. Try again.");
     setError(null);
-    if (choice === "yes") {
-      setState("added");
-      // The My Heroes page shows the new hero right away.
-      if (pathname.startsWith("/my-heroes")) router.refresh();
-    } else {
-      setState("gone");
-    }
+    setState(choice === "yes" ? "added" : "gone");
   };
 
   return (

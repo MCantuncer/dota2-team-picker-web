@@ -35,9 +35,37 @@ export const POSITION_WORDS: Record<number, string> = {
 /** Pages where a card would get in the way: the draft, and the sign in and join flows. */
 const HIDDEN_PREFIXES = ["/draft", "/login", "/signup", "/invite", "/join"];
 
-/** True on pages that never show a card. */
+/** True on pages that never show a docked card (the hero pool card, the game check-in away from the draft). */
 export function isPoolCardHidden(pathname: string): boolean {
   return HIDDEN_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
+/**
+ * True on My Heroes, which lists every suggestion on its position: the hero pool card there would ask the same
+ * thing twice. Only that card stays away; the game check-in still shows, and Your Games under it still gets the card.
+ */
+export function isPoolAskedOnPage(pathname: string): boolean {
+  return pathname === "/my-heroes";
+}
+
+/**
+ * My Heroes tells the card in the corner that its question was answered on the page, so the card does not ask
+ * it again on the next page (the card's own data is only read anew on a full page load).
+ */
+const ANSWERED_EVENT = "pool-card-answered";
+
+/** Say that this card was answered somewhere other than the corner card. */
+export function announcePoolCardAnswered(id: string) {
+  window.dispatchEvent(new CustomEvent<string>(ANSWERED_EVENT, { detail: id }));
+}
+
+/** Call `onAnswered` when this card is answered elsewhere. Returns the cleanup. */
+export function onPoolCardAnswered(id: string, onAnswered: () => void): () => void {
+  const listen = (e: Event) => {
+    if ((e as CustomEvent<string>).detail === id) onAnswered();
+  };
+  window.addEventListener(ANSWERED_EVENT, listen);
+  return () => window.removeEventListener(ANSWERED_EVENT, listen);
 }
 
 /** Cards are behind a flag until the coverage looks good (NEXT_PUBLIC_POOL_CARDS=on). */
