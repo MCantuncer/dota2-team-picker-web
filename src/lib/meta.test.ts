@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { banChange, banRates, buildGroups, buildPath, change, isBans, MIN_BAN_GAMES, shownRelease, dayLabel, dayWeights, extrasItemIds, letterDay, HALF_LIFE_DAYS, heroRates, isExtras, isMeta, MIN_GAMES, movers, patchDay, previousPatch, roleItems, roleLeaders, signed, sliceGames, type HeroRate, type MetaDay, type MetaExtras, type BanDay, type MetaFile } from "./meta";
+import { banChange, banRates, buildFinding, buildGroups, buildPath, buildPosition, change, keyMatchup, matchupFinding, topItems, winFinding, isBans, MIN_BAN_GAMES, shownRelease, dayLabel, dayWeights, extrasItemIds, letterDay, HALF_LIFE_DAYS, heroRates, isExtras, isMeta, MIN_GAMES, movers, patchDay, previousPatch, roleItems, roleLeaders, signed, sliceGames, type HeroRate, type MetaDay, type MetaExtras, type BanDay, type MetaFile } from "./meta";
 
 /** A hero's day: `games` in every rank (all in rank group 3) with `wins`. */
 const hero = (games: number, wins: number) => [games, wins, 0, 0, 0, 0, games, wins, 0, 0];
@@ -306,5 +306,52 @@ describe("shownRelease", () => {
     const now = new Date("2026-11-27T01:00:00Z");
     expect(shownRelease({ ...META, computedAt: "2026-11-27T00:00:00Z", patch: { ...META.patch, release } }, now)).toEqual({ name: "7.42a", day: 2 });
     expect(shownRelease(META, now)).toEqual({ name: "7.42", day: 9 });
+  });
+});
+
+describe("the hero card's findings", () => {
+  const rate = (win: number, baseWin: number | null): HeroRate => ({ id: 8, games: 1000, pick: 10, win, basePick: null, baseWin, days: [], roles: [1] });
+  const build = { games: 200, items: [[63, 106], [1, 134], [147, 118]] as [number, number][], neutral: [] };
+
+  it("says the win rate and how far it moved since the patch before", () => {
+    expect(winFinding(rate(48.84, 52.6), "7.41")).toEqual({ number: "48.8%", unit: "\u22123.8 Points vs 7.41" });
+    expect(winFinding(rate(53.2, 51), "7.41")).toEqual({ number: "53.2%", unit: "+2.2 Points vs 7.41" });
+    expect(winFinding(rate(50, null), "7.41")).toEqual({ number: "50.0%", unit: "New This Patch" });
+  });
+
+  it("names the most finished core item with its share of the build's games", () => {
+    const item = (cost: number) => ({ key: "", name: "", cost, img: "", components: [] });
+    const shop = { 1: item(4100), 147: item(4650), 63: item(1400) };
+    expect(topItems(build, shop, 2)).toEqual([{ id: 1, share: 67 }, { id: 147, share: 59 }]);
+    const names: Record<number, string> = { 1: "Battle Fury", 63: "Power Treads" };
+    expect(buildFinding(build, shop, (id) => names[id])).toEqual({ number: "67%", unit: "Finish Battle Fury" });
+    // Boots end most games whatever the build, so a costlier item with a smaller share still leads.
+    expect(buildFinding({ ...build, items: [[63, 184], [1, 134]] }, shop, (id) => names[id])).toEqual({ number: "67%", unit: "Finish Battle Fury" });
+    // With no core item, or no shop data, the most finished item of all.
+    expect(buildFinding({ ...build, items: [[63, 106]] }, shop, (id) => names[id])).toEqual({ number: "53%", unit: "Finish Power Treads" });
+    expect(buildFinding(build, {}, () => undefined)).toEqual({ number: "67%", unit: "Finish the Top Item" });
+    expect(buildFinding({ ...build, items: [] }, shop, () => "Any")).toBeNull();
+    expect(buildFinding(undefined, shop, () => "Any")).toBeNull();
+  });
+
+  it("opens the build picked on the card, else the page's role, else every role", () => {
+    const builds = { 0: build, 1: build, 2: build };
+    expect(buildPosition(builds, 1, null)).toBe(1);
+    expect(buildPosition(builds, 3, null)).toBe(0);
+    expect(buildPosition(builds, 1, 2)).toBe(2);
+    expect(buildPosition(builds, 1, 4)).toBe(1);
+  });
+
+  it("leads with the enemy the hero wins least against", () => {
+    const matchups = { best: [[5, 53.6, 900], [6, 51.8, 400]] as [number, number, number][], worst: [[7, 44.0, 800], [32, 39.2, 300], [9, 39.2, 200]] as [number, number, number][] };
+    const all = () => true;
+    expect(keyMatchup(matchups, all)).toEqual({ id: 32, rate: 39.2, isWorst: true });
+    // An enemy the page does not know is passed over.
+    expect(keyMatchup(matchups, (id) => id !== 32)).toEqual({ id: 9, rate: 39.2, isWorst: true });
+    expect(keyMatchup({ ...matchups, worst: [] }, all)).toEqual({ id: 5, rate: 53.6, isWorst: false });
+    expect(keyMatchup({ best: [], worst: [] }, all)).toBeNull();
+    expect(keyMatchup(undefined, all)).toBeNull();
+    expect(matchupFinding({ rate: 39.2, isWorst: true }, "Riki")).toEqual({ number: "39.2%", unit: "Against Riki, the Worst" });
+    expect(matchupFinding({ rate: 53.64, isWorst: false }, "Viper")).toEqual({ number: "53.6%", unit: "Against Viper, the Best" });
   });
 });

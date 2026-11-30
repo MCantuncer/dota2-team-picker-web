@@ -23,7 +23,7 @@ import {
   shortDay,
 } from "@/lib/proof";
 import { sponsorFor } from "@/lib/sponsors";
-import { ProofFindings, type ProofPart } from "./proof-findings";
+import { FindingTiles, type FindingPart } from "@/components/finding-tiles";
 import { FourSteps, GameRows, Ladder, LaneFrame, RankRoleTiles, RivalRows, RunningLine } from "./proof-parts";
 
 export const metadata: Metadata = {
@@ -75,7 +75,7 @@ export default async function ProofPage() {
   const byId = new Map(heroes.map((h) => [h.id, h]));
 
   // The proof, one part per Finding Tile; a part with nothing to draw has no tile.
-  const parts: ProofPart[] = [
+  const parts: FindingPart[] = [
     {
       view: "rules",
       label: "Against Simple Rules",
@@ -149,7 +149,7 @@ export default async function ProofPage() {
         {engine.margin !== null && ` Give or take ${(engine.margin * 100).toFixed(1)} points.`}
       </PageStage>
 
-      <ProofFindings parts={parts} />
+      <FindingTiles parts={parts} />
 
       <SponsorBand sponsor={sponsorFor("proof")} />
 
