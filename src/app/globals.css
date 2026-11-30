@@ -182,14 +182,19 @@ body {
 /*
  * Phones show the four sections in a bar at the bottom of the screen (components/section-dock.tsx). `--dock` is the
  * room it takes: the page ends above it, and the cards fixed to the bottom of the screen rest on it (`bottom-dock`).
+ * `--docked` is the room such a card takes while it is up (components/docked-room.ts), so a phone's page can be
+ * scrolled until its last line is clear of the card.
  */
 :root {
   --dock: 0px;
+  --docked: 0px;
 }
 @media (width < 40rem) {
+  body {
+    padding-bottom: calc(var(--dock) + var(--docked));
+  }
   body:has(.section-dock) {
     --dock: calc(3.75rem + env(safe-area-inset-bottom, 0px));
-    padding-bottom: var(--dock);
   }
   .section-dock {
     padding-bottom: env(safe-area-inset-bottom, 0px);
