@@ -34,6 +34,18 @@ describe("MetaGlance", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Riki, 55.2% win rate/ }));
     expect(onSelect).toHaveBeenCalledWith(32);
   });
+  it("gives a phone the leader with its role and rate, and the next heroes as faces with their win rate", () => {
+    const heroes = new Map([...HEROES, [1, { id: 1, name: "Anti-Mage", image: "/am.png", icon: "/am-icon.png" }]]);
+    render(<MetaGlance roles={[[hero(rate(32, 55.2, 51.2)), hero(rate(94, 53.4, 50)), hero(rate(1, 52.1, 50))], [], [], [], []]} heroes={heroes} onRole={vi.fn()} onSelect={vi.fn()} />);
+    const [leader, second, third] = within(screen.getByRole("list")).getAllByRole("listitem");
+    // The leader's line has no bare number: its rate is written in full with its change.
+    expect(within(leader!).getByText("55.2%")).toBeInTheDocument();
+    expect(within(leader!).queryByText("55.2")).not.toBeInTheDocument();
+    // A face keeps its hero's name for the wide layouts and gets the bare rate a phone shows under it.
+    expect(within(second!).getByText("53.4")).toHaveClass("md:hidden");
+    expect(within(second!).getByText("Medusa").parentElement).toHaveClass("max-md:hidden");
+    expect(within(third!).getByRole("button", { name: /^Anti-Mage, 52.1% win rate/ })).toBeInTheDocument();
+  });
 });
 
 describe("MoverRows", () => {
