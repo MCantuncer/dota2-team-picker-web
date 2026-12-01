@@ -177,7 +177,7 @@ export function MetaBoard({ meta, heroes, art, release }: { meta: MetaFile; hero
           portrait={verdict ? byId.get(verdict.heroId)?.image : undefined}
           facts={
             <>
-              <span className="chip chip-accent num">{release.name}</span>
+              <span className="num font-semibold text-accent">{release.name}</span>
               <span>
                 {release.isNew ? "New Patch" : "Patch"}, Day {release.day}
               </span>

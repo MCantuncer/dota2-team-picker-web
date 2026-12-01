@@ -187,6 +187,25 @@ The site has four sections, and every signed-in page shows them: **Draft**, **Yo
 A page under another page belongs to the closest one above it (one game is under Games). A page with no place in
 a row can still belong to a section (`also`): a draft's report keeps Draft lit.
 
+## Flags
+
+A flag is a short word on a hero, a pick or a line: Top Carry, Rising, Your Best, New (Marked Word, Can 2026-11-29:
+"better flags with no pill design", on every page).
+
+- **A mark and the word, in the flag's color, set as text** (`Flag` in `src/components/flag.tsx`). No fill, no
+  outline, no box, no rounded shape behind the word.
+- **The mark's shape says the kind**, so it reads without its color: a star for a best (Top Carry, Most Picked,
+  Your Best), a triangle up or down for a move (Rising, Up 3.1 Since 7.41, Falling but Strong), a bar for steady, a
+  diamond for a note (New).
+- **Color by kind**: copper for a best and a note, green for a rise, red for a fall, and for steady a grey mark with
+  the word in the text color. A best that is about winning is green (Highest Win Rate), set with `tone`.
+- **A flag takes the text size of its line**, and its mark grows with it. It sits in a line of text, never on hero
+  art, where bare text cannot be read.
+- **What is not a flag**: a flag that can be pressed is a small button (`.btn-sm`); a version or a count is plain
+  text (the patch number beside a page's name is copper and semibold); a role is its symbol and name
+  (`PositionLabel`), with no box around it.
+- `.chip` and `.chip-accent` are the old boxed tag. They are being replaced page by page; do not add a new one.
+
 ## Role and Rank
 
 Two controls, the same on every page:

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { Flag } from "@/components/flag";
 import { HeroPortrait } from "@/components/hero-frame";
 import { ItemButton } from "@/components/item-card";
 import { PositionIcon } from "@/components/position-icon";
@@ -22,7 +23,7 @@ export function RoleItems({ items, art }: { items: { id: number; share: number; 
       {items.map((i) => {
         const it = art[i.id];
         return (
-          <li key={i.id} className="relative grid">
+          <li key={i.id} className="grid">
             <ItemButton card={{ itemId: i.id, name: it?.name, img: it?.image }} label={`${it?.name ?? "Item"}, ${Math.round(i.share)}% of games`} className="grid w-full rounded-lg">
               <span className="grid grid-cols-[3.25rem_minmax(0,1fr)] grid-rows-[1fr_auto] items-center gap-x-3 gap-y-1.5 rounded-lg bg-surface p-3 text-left ring-1 ring-inset ring-line-strong">
                 {it ? (
@@ -30,7 +31,14 @@ export function RoleItems({ items, art }: { items: { id: number; share: number; 
                 ) : (
                   <span className="row-span-2 block aspect-[50/36] w-full rounded-md bg-raised" />
                 )}
-                <span className="self-end text-sm font-medium leading-tight text-fg">{it?.name ?? "Item"}</span>
+                <span className="flex flex-wrap items-baseline gap-x-2 self-end text-sm font-medium leading-tight text-fg">
+                  {it?.name ?? "Item"}
+                  {i.isNew && (
+                    <Flag kind="note" className="text-xs">
+                      New
+                    </Flag>
+                  )}
+                </span>
                 <span className="grid grid-cols-[minmax(0,1fr)_2.25rem] items-center gap-2 self-start text-right text-sm tabular-nums text-muted">
                   <span className="relative h-1.5 rounded-xs bg-line-strong">
                     <span className="absolute inset-y-0 left-0 rounded-xs bg-accent" style={{ width: `${Math.min(100, (i.share / ITEM_BAR_TOP) * 100)}%` }} />
@@ -39,7 +47,6 @@ export function RoleItems({ items, art }: { items: { id: number; share: number; 
                 </span>
               </span>
             </ItemButton>
-            {i.isNew && <span className="pointer-events-none absolute -top-2 right-2.5 rounded-md bg-accent px-1.5 text-xs font-semibold leading-[1.0625rem] text-on-accent">New</span>}
           </li>
         );
       })}

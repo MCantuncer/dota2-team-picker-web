@@ -291,11 +291,9 @@ export function HeroCard({
         <div className="grid gap-3 lg:self-end">
           <h2 className="text-2xl font-semibold leading-tight tracking-[-0.02em] text-fg">{hero.name}</h2>
           {rate.roles.length > 0 && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-muted">
               {rate.roles.map((p) => (
-                <span key={p} className="rounded-md bg-surface px-2.5 py-1.5 text-sm text-muted ring-1 ring-inset ring-line-strong">
-                  <PositionLabel position={p} size={18} />
-                </span>
+                <PositionLabel key={p} position={p} size={18} />
               ))}
             </div>
           )}

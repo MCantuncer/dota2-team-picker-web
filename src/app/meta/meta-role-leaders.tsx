@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { Flag, type FlagKind, type FlagTone } from "@/components/flag";
 import { HeroPortrait } from "@/components/hero-frame";
 import type { KeyboardEvent } from "react";
 import { ItemButton } from "@/components/item-card";
@@ -80,7 +81,7 @@ function DayLine({ rate, days }: { rate: HeroRate; days: MetaDay[] }) {
   const y = (v: number) => pad + (1 - (v - lo) / (hi - lo)) * (H - 2 * pad);
   const last = points.at(-1);
   return (
-    <div className="col-span-3 grid gap-1">
+    <div className="grid gap-1">
       <div className="flex justify-between text-sm text-muted">
         <span>Win Rate by Day</span>
         {points.length > 0 && last && (
@@ -104,7 +105,7 @@ function Stat({ label, value, delta, since }: { label: string; value: string; de
     <div className="grid min-w-0 content-start gap-px">
       <dt className="text-sm leading-tight text-muted">{label}</dt>
       <dd className="text-lg font-semibold leading-tight tabular-nums text-fg">{value}</dd>
-      {delta !== undefined && delta !== null && <span className={`text-sm tabular-nums ${delta >= 0 ? "text-radiant" : "text-dire"}`}>{`${signed(delta)} vs ${since}`}</span>}
+      {delta !== undefined && delta !== null && <dd className={`text-sm tabular-nums ${delta >= 0 ? "text-radiant" : "text-dire"}`}>{`${signed(delta)} vs ${since}`}</dd>}
     </div>
   );
 }
@@ -226,7 +227,7 @@ function LosesTo({ hero, extras, heroes, onSelect }: { hero: number; extras: Met
 }
 
 /** The card's art and name: opens the hero card further down. */
-function CardTop({ hero, rank, tag, line, onSelect }: { hero: MetaHero; rank?: number; tag: { text: string; tone: string }; line?: string; onSelect: () => void }) {
+function CardTop({ hero, rank, tag, line, onSelect }: { hero: MetaHero; rank?: number; tag: LeaderTag; line?: string; onSelect: () => void }) {
   return (
     <button type="button" onClick={onSelect} aria-label={`${hero.name}. Open ${hero.name}`} className="group grid text-left">
       <span className="relative block">
@@ -239,7 +240,9 @@ function CardTop({ hero, rank, tag, line, onSelect }: { hero: MetaHero; rank?: n
       <span className="relative -mt-11 grid gap-1.5 px-4 pb-4 sm:px-[18px]">
         <span className="text-xl font-semibold leading-tight text-fg">{hero.name}</span>
         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-muted">
-          <span className={`rounded-md px-2.5 py-0.5 text-sm ring-1 ring-inset ${tag.tone}`}>{tag.text}</span>
+          <Flag kind={tag.kind} tone={tag.tone}>
+            {tag.text}
+          </Flag>
           {line}
         </span>
       </span>
@@ -247,22 +250,22 @@ function CardTop({ hero, rank, tag, line, onSelect }: { hero: MetaHero; rank?: n
   );
 }
 
-const TONES = {
-  gold: "bg-accent-tint text-accent-bright ring-accent-deep",
-  good: "bg-radiant-tint text-radiant ring-radiant/35",
-  bad: "bg-dire-tint text-dire ring-dire/35",
-  plain: "bg-raised text-fg ring-line-strong",
-};
+/** A card's flag: its words, the kind its mark shows, and a color where the kind's own does not fit. */
+interface LeaderTag {
+  text: string;
+  kind: FlagKind;
+  tone?: FlagTone;
+}
 
 /** A short label each leader earns from its numbers. */
-function leaderTag(h: RoleHero, i: number, all: RoleHero[], role: number) {
+function leaderTag(h: RoleHero, i: number, all: RoleHero[], role: number): LeaderTag {
   const d = change(h.rate, "win");
-  if (i === 0) return { text: `Top ${POSITION_NAMES[role - 1]}`, tone: TONES.gold };
-  if (all.every((o) => o.rate.pick <= h.rate.pick)) return { text: "Most Picked", tone: TONES.gold };
-  if (all.every((o) => o.rate.win <= h.rate.win)) return { text: "Highest Win Rate", tone: TONES.good };
-  if (d !== null && d >= 1.5) return { text: "Rising", tone: TONES.good };
-  if (d !== null && d <= -1.5) return { text: "Falling but Strong", tone: TONES.bad };
-  return { text: "Steady", tone: TONES.plain };
+  if (i === 0) return { text: `Top ${POSITION_NAMES[role - 1]}`, kind: "best" };
+  if (all.every((o) => o.rate.pick <= h.rate.pick)) return { text: "Most Picked", kind: "best" };
+  if (all.every((o) => o.rate.win <= h.rate.win)) return { text: "Highest Win Rate", kind: "best", tone: "good" };
+  if (d !== null && d >= 1.5) return { text: "Rising", kind: "up" };
+  if (d !== null && d <= -1.5) return { text: "Falling but Strong", kind: "down" };
+  return { text: "Steady", kind: "steady" };
 }
 
 /** One sentence from the hero's own numbers. */
@@ -299,12 +302,14 @@ export function LeaderCard({ h, i, all, ...p }: CardProps & { i: number; all: Ro
   return (
     <article aria-label={p.hero.name} className={CARD}>
       <CardTop hero={p.hero} rank={i + 1} tag={leaderTag(h, i, all, p.role)} line={`${POSITION_NAMES[p.role - 1]} in ${Math.round(h.share)}% of Games`} onSelect={() => p.onSelect(h.rate.id)} />
-      <dl className="grid grid-cols-3 content-start gap-x-3.5 gap-y-3 px-4 py-4 sm:px-[18px]">
-        <Stat label="Win Rate" value={`${h.rate.win.toFixed(1)}%`} delta={change(h.rate, "win")} since={p.oldPatch} />
-        <Stat label="Picked" value={`${h.rate.pick.toFixed(1)}%`} delta={change(h.rate, "pick")} since={p.oldPatch} />
-        <Stat label="Divine and Immortal" value={p.high ? `${p.high.win.toFixed(1)}%` : "Few"} />
+      <div className="grid content-start gap-y-3 px-4 py-4 sm:px-[18px]">
+        <dl className="grid grid-cols-3 gap-x-3.5 gap-y-3">
+          <Stat label="Win Rate" value={`${h.rate.win.toFixed(1)}%`} delta={change(h.rate, "win")} since={p.oldPatch} />
+          <Stat label="Picked" value={`${h.rate.pick.toFixed(1)}%`} delta={change(h.rate, "pick")} since={p.oldPatch} />
+          <Stat label="Divine and Immortal" value={p.high ? `${p.high.win.toFixed(1)}%` : "Few"} />
+        </dl>
         <DayLine rate={h.rate} days={p.days} />
-      </dl>
+      </div>
       <Block title="In the Patch" note={notes ? `${notes.changes} changes` : undefined}>
         {p.extras?.patchNotes ? <PatchLines notes={notes} count={3} /> : null}
         <p className="text-sm leading-normal text-fg">{whyLine(h, p.high, notes?.changes, p.role, p.oldPatch)}</p>
@@ -323,7 +328,7 @@ export function DarkHorseCard({ h, ...p }: CardProps) {
   const d = change(h.rate, "win") ?? 0;
   return (
     <article aria-label={p.hero.name} className={CARD.replace("row-span-5", "row-span-4")}>
-      <CardTop hero={p.hero} tag={{ text: `Up ${d.toFixed(1)} Since ${p.oldPatch}`, tone: TONES.good }} onSelect={() => p.onSelect(h.rate.id)} />
+      <CardTop hero={p.hero} tag={{ text: `Up ${d.toFixed(1)} Since ${p.oldPatch}`, kind: "up" }} onSelect={() => p.onSelect(h.rate.id)} />
       <dl className="grid grid-cols-3 content-start gap-3 px-4 py-4">
         <Stat label="Win Rate" value={`${h.rate.win.toFixed(1)}%`} />
         <Stat label="Picked" value={`${h.rate.pick.toFixed(1)}%`} />
