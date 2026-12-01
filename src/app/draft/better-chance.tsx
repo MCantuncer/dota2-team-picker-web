@@ -1,3 +1,4 @@
+import { Flag } from "@/components/flag";
 import { Icon, type IconName } from "@/components/icon";
 import { LaneMark } from "@/components/hero-frame";
 import type { Side } from "@/lib/draft-reader/geometry";
@@ -77,7 +78,7 @@ function chanceView({ now, plan: planIn = null, side, range = null }: OddsProps)
   const [rangeLow, rangeHigh] = range ? [at(shareLean(range.low)), at(shareLean(range.high))] : [0, 0];
   const nowText = range ? `teams with drafts like this won ${rangeText(range)}` : `${show(now)} now`;
 
-  return { plan, hasChance, inPercent, show, ours, theirs, left, right, toward, text, tint, fill, dot, leader, verdict, lean, leanNow, xNow, label, partRange, end, at, rangeLow, rangeHigh, nowText };
+  return { plan, hasChance, inPercent, show, ours, theirs, left, right, toward, text, tint, fill, dot, leader, favored, verdict, lean, leanNow, xNow, label, partRange, end, at, rangeLow, rangeHigh, nowText };
 }
 
 /**
@@ -216,7 +217,7 @@ export function EdgeParts(props: OddsProps) {
  */
 export function BetterChance({ now, plan: planIn, picked, side, range = null, rangeLater = false }: BetterChanceProps) {
   if (picked === 0) return null;
-  const { plan, hasChance, inPercent, show, text, tint, leader, verdict } = chanceView({ now, plan: planIn, side, range });
+  const { plan, hasChance, inPercent, show, text, leader, favored, verdict } = chanceView({ now, plan: planIn, side, range });
   return (
     <section
       aria-labelledby="better-chance"
@@ -228,9 +229,9 @@ export function BetterChance({ now, plan: planIn, picked, side, range = null, ra
           <h2 id="better-chance" className="text-base font-semibold text-fg">
             Who Has the Better Chance
           </h2>
-          <span className={`chip micro ml-auto font-semibold ${leader ? `${tint[leader]} ${text[leader]}` : ""}`}>
+          <Flag kind={favored === "ours" ? "up" : favored === "theirs" ? "down" : "steady"} tone={leader === "radiant" ? "good" : leader === "dire" ? "bad" : "plain"} className="ml-auto text-sm">
             {verdict}
-          </span>
+          </Flag>
         </div>
 
         {range ? (

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Flag } from "@/components/flag";
 import { LaneMark } from "@/components/hero-frame";
 import { ThreatTiles } from "@/components/threat-tiles";
 import { PositionLabel } from "@/components/position-label";
@@ -131,12 +132,9 @@ export function ThreatCard({ threats, hero, myPosition, games }: ThreatCardProps
                     <span className="micro text-muted tabular-nums">{count(s.games)} games</span>
                   </span>
                   {isNow && (
-                    <span className="chip micro chip-accent self-start font-semibold whitespace-nowrap">
-                      {threat.have.map((a) => (
-                        <Face key={a.hero} id={a.hero} hero={hero} size={20} />
-                      ))}
+                    <Flag kind="note" className="self-start text-xs whitespace-nowrap" icon={threat.have.map((a) => <Face key={a.hero} id={a.hero} hero={hero} size={20} />)}>
                       Your Team
-                    </span>
+                    </Flag>
                   )}
                 </div>
               );

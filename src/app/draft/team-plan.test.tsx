@@ -230,9 +230,9 @@ describe("TeamPlanLane", () => {
     expect(why.getByTitle("Dazzle")).not.toHaveClass("lane-cut-enemy");
   });
 
-  it("marks Pick First with the copper chip, node and the only copper Picked button", () => {
+  it("marks Pick First with the copper flag, node and the only copper Picked button", () => {
     const { container } = renderLane({ onPicked: vi.fn(), onBanned: vi.fn() });
-    expect(card("Invoker").getByText("Pick First")).toHaveClass("chip-accent");
+    expect(card("Invoker").getByText("Pick First")).toHaveClass("text-accent");
     expect(card("Invoker").getByRole("button", { name: "Picked" })).toHaveClass("btn-primary");
     expect(card("Mars").getByRole("button", { name: "Picked" })).toHaveClass("btn-secondary");
     expect(container.querySelectorAll(".lane-node-now")).toHaveLength(1);

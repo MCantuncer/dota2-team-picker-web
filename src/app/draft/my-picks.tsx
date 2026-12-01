@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { Flag } from "@/components/flag";
 import { HeroArt, HeroStage, LaneMark, type HeroArtPlacement } from "@/components/hero-frame";
 import { Icon, type IconName } from "@/components/icon";
 import { PositionIcon } from "@/components/position-icon";
@@ -77,10 +78,17 @@ const LINE_ICONS: Record<PickLineKind, IconName> = {
 /** A signed score with one decimal and a real minus sign. */
 const signed = (n: number) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(1)}`;
 
-/** Chips get 4px of air above and below their text. */
-const CHIP = "chip micro h-auto min-h-6 shrink-0 gap-1.5 px-2 py-1";
-/** The copper chip: only on the hero to lock now (the Best pick, or the Team Plan's Pick First). */
-const BEST_CHIP = "chip chip-accent micro h-auto min-h-6 shrink-0 gap-1.5 px-2 py-1";
+/** A pick's flags are small and stay whole on one line each. */
+const FLAG = "shrink-0 text-xs";
+
+/** A pick's flag beside its name: "Up 2" or "New" since the last pick or ban, or "Outside Pool". */
+export function MoveFlag({ move, title }: { move: string; title?: string }) {
+  return (
+    <Flag kind={move.startsWith("Up") ? "up" : "note"} tone={move === "Outside Pool" ? "plain" : undefined} title={title} className={FLAG}>
+      {move}
+    </Flag>
+  );
+}
 
 /** What every card on a lane shares. */
 export interface PickCtx {
@@ -161,43 +169,18 @@ export function PickChips({
   return (
     <>
       {isInPlan && (
-        <span className={`${CHIP} text-fg`} title="The hero the Team Plan chose for this seat">
-          <LaneMark className="text-fg" />
+        <Flag kind="note" tone="plain" icon={<LaneMark className="text-fg" />} title="The hero the Team Plan chose for this seat" className={FLAG}>
           In Team Plan
-        </span>
+        </Flag>
       )}
-      {move && (
-        <span className={`${CHIP} text-fg`} title="Since the last pick or ban">
-          {move.startsWith("Up") && (
-            <svg viewBox="0 0 12 12" className="size-3" aria-hidden>
-              <path
-                d="M6 10V2.5M2.75 5.5 6 2.25 9.25 5.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          )}
-          {move}
-        </span>
-      )}
+      {move && <MoveFlag move={move} title="Since the last pick or ban" />}
       {isWeak && (
-        <span
-          className={`${CHIP} text-warn`}
-          title={`One of ${owner ? `${owner}'s` : "your"} heroes, but its score in this draft is below 0`}
-        >
-          <Icon name="alert" />
+        <Flag kind="note" tone="warn" icon={<Icon name="alert" />} title={`One of ${owner ? `${owner}'s` : "your"} heroes, but its score in this draft is below 0`} className={FLAG}>
           Weak Here
-        </span>
+        </Flag>
       )}
       {risk && !isWeak && hero && <RiskChip risk={risk} hero={hero} />}
-      {outside && (
-        <span className={CHIP} title={outside.title}>
-          Outside Pool
-        </span>
-      )}
+      {outside && <MoveFlag move="Outside Pool" title={outside.title} />}
     </>
   );
 }
@@ -206,19 +189,21 @@ export function PickChips({
 export function RiskChip({ risk, hero }: { risk: PickRisk; hero: PlanHeroOf }) {
   const { name } = hero(risk.heroId);
   return (
-    <span
-      className={`${CHIP} text-warn`}
+    <Flag
+      kind="note"
+      tone="warn"
+      icon={<Icon name="alert" />}
       title={
         risk.isHardCounter
           ? `${name} is a hard counter: ${signed(risk.points)} points against it`
           : `The worst matchup in this draft: ${signed(risk.points)} points against ${name}`
       }
+      className={`${FLAG} gap-1.5`}
     >
-      <Icon name="alert" />
       Risk
       <Face id={risk.heroId} hero={hero} size={20} isEnemy />
       <span className="font-medium">{name}</span>
-    </span>
+    </Flag>
   );
 }
 
@@ -702,11 +687,11 @@ export function PickCard({
             </button>
           </div>
           <div className="row-start-2 flex min-w-0 flex-col justify-center gap-3 sm:col-start-2 sm:justify-start">
-            <span className="flex flex-wrap items-center gap-2 empty:hidden">
+            <span className="flex flex-wrap items-center gap-x-4 gap-y-1.5 empty:hidden">
               {now && (
-                <span className={BEST_CHIP} title={now.title}>
+                <Flag kind="best" title={now.title} className={FLAG}>
                   Pick First
-                </span>
+                </Flag>
               )}
               <PickChips
                 move={entry.move}
@@ -836,14 +821,14 @@ export function BestCard({
         </HeroStage>
 
         <div className="flex min-w-0 flex-col gap-3">
-          <span className="flex flex-wrap items-center gap-2 empty:hidden">
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1.5 empty:hidden">
             {isBest && (
-              <span className={BEST_CHIP} title={verdict?.text}>
+              <Flag kind="best" title={verdict?.text} className={FLAG}>
                 {bestLabel(entry)}
-              </span>
+              </Flag>
             )}
             {!isBest && rank !== null && (
-              <span className={`${CHIP} text-fg`} title="Its place among the heroes listed for you">
+              <span className="shrink-0 text-xs font-semibold text-fg" title="Its place among the heroes listed for you">
                 {ordinal(rank)} Pick
               </span>
             )}
