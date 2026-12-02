@@ -236,9 +236,9 @@ function HeroRow({
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="text-sm font-medium text-fg">{name}</span>
         {positions.length > 0 ? (
-          <span className="flex flex-wrap gap-1">
+          <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted">
             {positions.map((p) => (
-              <span key={p} className="chip micro" title={`In your ${POSITION_NAMES[p - 1]} pool`}>
+              <span key={p} className="inline-flex items-center gap-1" title={`In your ${POSITION_NAMES[p - 1]} pool`}>
                 <PositionIcon position={p} size={12} />
                 {POSITION_NAMES[p - 1]}
               </span>

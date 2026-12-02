@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/account-menu";
 import { renderOf } from "@/components/hero-render";
+import { Flag } from "@/components/flag";
 import { Icon } from "@/components/icon";
 import { RankMedal } from "@/components/rank-medal";
 import { rankName } from "@/lib/rank";
@@ -75,30 +76,26 @@ export function StackBanner({
           className="stack-render -right-24 -top-6 w-88 opacity-40 sm:right-6 sm:-top-8 sm:w-112 sm:opacity-100"
         />
       )}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="relative flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
         {stack.myRole === "owner" ? (
           <>
-            <span className="chip chip-accent">
-              <Icon name="layers" />
+            <Flag kind="note" icon={<Icon name="layers" />}>
               Your Stack
-            </span>
-            <span className="chip">
-              <Icon name="crown" />
+            </Flag>
+            <Flag kind="note" tone="plain" icon={<Icon name="crown" />}>
               Owner
-            </span>
+            </Flag>
           </>
         ) : (
-          <span className="chip">
-            <Icon name="crown" />
+          <Flag kind="note" tone="plain" icon={<Icon name="crown" />}>
             Owned by {stack.ownerName}
-          </span>
+          </Flag>
         )}
-        {stack.myRole === "co_captain" && <span className="chip chip-accent">Manager</span>}
+        {stack.myRole === "co_captain" && <Flag kind="note">Manager</Flag>}
         {stack.openToRequests && (
-          <span className="chip">
-            <span aria-hidden className="size-1.5 rounded-full bg-radiant" />
+          <Flag kind="note" tone="good" icon={<span aria-hidden className="size-1.5 rounded-full bg-current" />}>
             Open to Requests
-          </span>
+          </Flag>
         )}
       </div>
 
@@ -164,10 +161,7 @@ export function StackBanner({
             <Icon name="layers" large />
             Stack Page
             {waiting > 0 && (
-              <span
-                aria-hidden
-                className="rounded-md bg-accent px-1.5 text-xs font-semibold tabular-nums leading-5 text-on-accent"
-              >
+              <span aria-hidden className="text-sm font-semibold tabular-nums text-accent">
                 +{waiting}
               </span>
             )}

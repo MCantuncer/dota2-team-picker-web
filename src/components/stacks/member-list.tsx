@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { Flag } from "@/components/flag";
 import { Icon } from "@/components/icon";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Avatar } from "@/components/account-menu";
@@ -102,9 +103,9 @@ function MemberRow({
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="truncate font-medium leading-tight text-fg">{m.name}</span>
               {m.role === "co_captain" && (
-                <span className="shrink-0 rounded-md bg-accent/15 px-1.5 py-px text-xs font-semibold text-accent ring-1 ring-accent/40">
+                <Flag kind="note" className="shrink-0 text-xs">
                   Manager
-                </span>
+                </Flag>
               )}
             </span>
             {m.steamName ? (
