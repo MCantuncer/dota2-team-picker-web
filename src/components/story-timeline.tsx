@@ -2,6 +2,7 @@ import Image from "next/image";
 import type { Spike, Story } from "@/lib/engine/story";
 import type { ItemInfo } from "@/lib/engine/types";
 import { minuteText, rulerAt, rulerSpan, rulerStep, timelineLabel } from "@/lib/story-axis";
+import { Flag } from "./flag";
 import { HeroFace } from "./hero-frame";
 import { ItemBand, ItemButton } from "./item-card";
 
@@ -101,7 +102,9 @@ export function StoryTimeline({ story, heroIcons, items, checkpoint }: StoryTime
               className={`flex flex-col gap-1 sm:absolute sm:border-l sm:border-dashed sm:border-warn sm:pl-2 sm:top-0 sm:w-60 ${flag > 0.7 ? "sm:-translate-x-full sm:items-end sm:border-l-0 sm:border-r sm:pl-0 sm:pr-2 sm:text-right" : "sm:items-start"}`}
               style={{ left: at(flag) }}
             >
-              <span className="chip h-6 self-start whitespace-nowrap bg-warn-tint px-2 text-sm font-medium text-warn shadow-none sm:self-auto">{checkpoint.question}</span>
+              <Flag kind="note" tone="warn" className="self-start text-sm whitespace-nowrap sm:self-auto">
+                {checkpoint.question}
+              </Flag>
               <span className="text-xs leading-snug text-muted">{checkpoint.answer}</span>
             </div>
           </div>

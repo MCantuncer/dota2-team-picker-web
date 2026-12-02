@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { finishedBuys, type SimilarGame, type SimilarSeat } from "@/lib/engine/similar-games";
 import type { ItemInfo } from "@/lib/engine/types";
+import { Flag } from "./flag";
 import { HeroFace } from "./hero-frame";
 import { Icon } from "./icon";
 import { ItemButton } from "./item-card";
@@ -55,11 +56,9 @@ function GameTile({ game: g, hero, enemies, allies, heroName, icons, items }: Om
       className="flex h-full flex-col gap-4 rounded-xl border border-line-strong bg-bg p-4"
     >
       <span className="flex items-center gap-3">
-        <span
-          className={`chip h-6 px-2 text-sm font-medium shadow-none ${g.won ? "bg-radiant-tint text-radiant" : "bg-dire-tint text-dire"}`}
-        >
+        <Flag kind={g.won ? "up" : "down"} className="text-sm">
           {g.won ? "Won" : "Lost"}
-        </span>
+        </Flag>
         <span className="num text-base text-fg">{minutes(g.duration)} Min</span>
         <span className="ml-auto text-sm text-muted">{g.sharedEnemies} of 5 Enemies</span>
       </span>
