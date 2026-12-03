@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "./icon";
 import { NavPending } from "./nav-pending";
+import { COUNT_TILE } from "./primary-nav";
 import { placeOf, SECTIONS, waitingIn, type Waiting } from "./sections";
 
 /**
@@ -30,7 +31,7 @@ export function SectionDock({ waiting }: { waiting: Waiting }) {
                 <span className={`relative ${active ? "text-accent" : "text-muted"}`}>
                   <Icon name={section.icon} large />
                   {count > 0 && (
-                    <span aria-hidden className="absolute -top-1.5 left-full ml-0.5 text-xs font-semibold tabular-nums leading-4 text-accent">
+                    <span aria-hidden className={`${COUNT_TILE} absolute -top-1.5 left-full -ml-2 ring-2 ring-surface`}>
                       {count}
                     </span>
                   )}

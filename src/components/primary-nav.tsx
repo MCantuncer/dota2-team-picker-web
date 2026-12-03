@@ -6,11 +6,18 @@ import { Icon } from "./icon";
 import { NavPending } from "./nav-pending";
 import { placeOf, SECTIONS, waitingIn, type Waiting } from "./sections";
 
+/**
+ * The Count Tile: how many things wait behind a nav item. A small solid copper square with the number in the dark
+ * ink, so it reads as part of the bar and not as loose text beside a word.
+ */
+export const COUNT_TILE =
+  "inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-md bg-accent px-1 text-xs font-semibold leading-none tabular-nums text-on-accent";
+
 /** The count after a nav label. */
-export function NavBadge({ count }: { count?: number }) {
+export function NavBadge({ count, className = "" }: { count?: number; className?: string }) {
   if (!count) return null;
   return (
-    <span className="ml-1.5 text-sm font-semibold tabular-nums text-accent">
+    <span className={`${COUNT_TILE} ${className}`}>
       {count}
       <span className="sr-only"> waiting</span>
     </span>
