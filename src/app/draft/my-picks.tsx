@@ -306,9 +306,9 @@ function RecordBars({ record, ctx }: { record: VerdictRecord; ctx: PickCtx }) {
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <span className="micro text-muted">{title}</span>
         {record.goodToo && (
-          <span className="micro inline-flex h-6 items-center gap-1.5 rounded-md bg-radiant-tint px-2 font-semibold text-radiant">
-            <Icon name="check" />A Good Pick Too
-          </span>
+          <Flag kind="note" tone="good" icon={<Icon name="check" />} className="text-xs">
+            A Good Pick Too
+          </Flag>
         )}
       </div>
       <ul className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-3 @lg:grid-cols-[auto_minmax(4rem,1fr)_auto] @lg:gap-y-2.5">

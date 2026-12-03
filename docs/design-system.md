@@ -96,10 +96,10 @@ use `.num` or `.micro`. Percentages have one decimal (`54.1%`); gaps are signed 
   are `px-4 py-3`. Use `gap` on flex and grid, not margins between siblings.
 - **Corners**: `rounded-xl` (12) panels, cards and menus, `rounded-lg` (8) buttons, fields and tiles, `rounded-md` (6)
   icons, chips, badges and anything else that holds text or art, down to a count badge. `rounded-xs` (2) is for
-  marks only: bars, ticks, legend squares, pips. `.card`, `.btn`, `.field`, `.lane-seg` and `.chip` already have them.
+  marks only: bars, ticks, legend squares, pips. `.card`, `.btn`, `.field` and `.lane-seg` already have them.
   `rounded-full` only for avatars, status dots and the green You pill. Hero frames use the Lane Cut instead. Bare
   `rounded`, `rounded-sm` and sizes in brackets are not used, and `corner-scale.test.ts` fails the build if one
-  comes back. Chips are never pills.
+  comes back. A flag has no box at all (see Flags).
 - **Elevation**: page, then `.card` (one level, never a card inside a card), then `raised` blocks inside a card, then
   menus and toasts on `surface` with a `line-strong` border and a shadow. A selected item gets a copper underline or
   edge, not a shadow. Prefer hairline rows (`border-t border-line`) over cards.
@@ -118,7 +118,6 @@ use `.num` or `.micro`. Percentages have one decimal (`54.1%`); gaps are signed 
 | `.card` | A quiet panel: hairline border, flat fill. Use only where rows and space are not enough |
 | `.section-title`, `.page-title`, `.label-caps`, `.num`, `.micro` | Type styles above |
 | `.kbd` | Key hint (`Enter`, `Tab`, `Esc`). Show the key next to every keyboard action |
-| `.chip`, `.chip-accent` | Small label ("Pos 5"), and the copper version ("Best", "Captain") |
 | `.notice` + `.notice-error`, `-warn`, `-done` | Page or panel message; edge colour and icon carry the meaning |
 | `.row-link` | Makes a whole row or card one click target: on the row's main link (the name); the row is `relative`, buttons inside it add `relative z-10`. See Links below |
 | `.stack-banner` + `.stack-render` | A Stack's head: surface with faint Radiant and Dire corners and a hairline split, and one hero render on the right with a round fade (so spell effects in a render's corners drop away). One per page. The line over the name is flags (Your Stack, Owner, Manager, Open to Requests), each with its own symbol |
@@ -207,7 +206,9 @@ A flag is a short word on a hero, a pick or a line: Top Carry, Rising, Your Best
 - **What is not a flag**: a flag that can be pressed is a small button (`.btn-sm`); a version or a count is plain
   text (the patch number beside a page's name is copper and semibold); a role is its symbol and name
   (`PositionLabel`), with no box around it.
-- `.chip` and `.chip-accent` are the old boxed tag. They are being replaced page by page; do not add a new one.
+- The old boxed tag (`.chip`) is gone. `src/components/no-boxed-tags.test.ts` fails the build when the class comes
+  back, or when a small tinted or outlined box stands behind a short word. A small box that holds a face, or is the
+  face of a control, is listed in that test with its reason; a new entry needs one as good.
 
 ## Role and Rank
 
