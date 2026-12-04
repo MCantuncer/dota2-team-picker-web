@@ -284,7 +284,10 @@ export function TeamSeats({
   );
 }
 
-/** The quiet Add Player control of an open seat; its label hides on a phone, where the cell is narrow. */
+/**
+ * The quiet Add Player control of an open seat. Its word shows from lg: below it five seats share the row and the
+ * word ran past its seat (into the next one at 768 px, off the screen in the last).
+ */
 export function AddButton({ position, open, label, onClick }: { position: Position; open: boolean; label: string; onClick: () => void }) {
   return (
     <button
@@ -296,7 +299,7 @@ export function AddButton({ position, open, label, onClick }: { position: Positi
       className={`btn -ml-1.5 h-6 w-fit gap-1.5 px-1.5 text-sm ${open ? "btn-secondary" : "btn-ghost"}`}
     >
       <Icon name="plus" />
-      <span className="max-sm:hidden">{label}</span>
+      <span className="max-lg:hidden">{label}</span>
     </button>
   );
 }
