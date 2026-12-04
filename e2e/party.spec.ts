@@ -1,16 +1,5 @@
 import { expect } from "@playwright/test";
-import {
-  befriend,
-  expectAccessible,
-  inviteOnDraft,
-  newPlayer,
-  routeHeroData,
-  seedFriend,
-  seedStack,
-  startPartyOnDraft,
-  test,
-  uniqueEmail,
-} from "./helpers";
+import { befriend, choosePlanFor, expectAccessible, inviteOnDraft, newPlayer, routeHeroData, seedFriend, seedStack, startPartyOnDraft, test, uniqueEmail } from "./helpers";
 
 test("a party player can become draft captain and step down", async ({ page }) => {
   await newPlayer(page, uniqueEmail("party-captain"), "Lion");
@@ -77,7 +66,12 @@ test("a player asks the draft captain for the role and gets it on Yes", async ({
   await expect(page.getByRole("heading", { name: "Team Plan" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Picked" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "My Picks" })).toHaveCount(0);
+  const rankMenu = page.getByRole("button", { name: "Rank: Planner's Rank" });
+  await rankMenu.click();
   await expect(page.getByRole("group", { name: "Rank" }).getByRole("button", { name: "Planner's Rank" })).toBeDisabled();
+  await expect(page.getByText("Ali sets the party rank")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(rankMenu).toBeFocused();
   await expect(page.getByRole("list", { name: "Seats", exact: true }).getByRole("listitem").filter({ hasText: "Ali" })).toContainText("Draft Captain");
   await expect(page.getByPlaceholder("My team pick, e.g. cm5")).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("button", { name: "New draft" })).toBeHidden();
@@ -105,8 +99,10 @@ test("Draft shows the party in Team Seats, and Leave Party goes back to your own
   await expectAccessible(page);
 
   await seats.getByRole("button", { name: "Leave Party" }).click();
-  await expect(page.getByRole("group", { name: "Plan For" }).getByRole("button", { name: "Just Me" })).toBeEnabled();
   await expect(page.getByRole("list", { name: "Seats", exact: true })).toHaveCount(0);
+  // Out of the party, Just Me can be chosen again.
+  await page.getByRole("button", { name: /^Plan For: / }).click();
+  await expect(page.getByRole("group", { name: "Plan For" }).getByRole("button", { name: "Just Me" })).toBeEnabled();
 });
 
 test("in a party Role moves your seat, a waiting seat can't be taken, and Plan For stays on Team", async ({ page }) => {
@@ -121,7 +117,11 @@ test("in a party Role moves your seat, a waiting seat can't be taken, and Plan F
   // Mert hasn't joined, so his Offlane seat waits for him.
   await expect(role.getByRole("button", { name: "Offlane" })).toBeDisabled();
   await expect(role.getByRole("button", { name: "Offlane" })).toHaveAttribute("title", "Seat Waiting for Mert");
+  // Plan For stays on Team: Just Me is off, and the reason is written under it (a phone can't hover).
+  await page.getByRole("button", { name: "Plan For: Team" }).click();
   await expect(page.getByRole("group", { name: "Plan For" }).getByRole("button", { name: "Just Me" })).toBeDisabled();
+  await expect(page.getByText("Leave the Party to Plan Just for You")).toBeVisible();
+  await page.keyboard.press("Escape");
 
   await role.getByRole("button", { name: "Mid" }).click();
   await expect(role.getByRole("button", { name: "Mid" })).toHaveAttribute("aria-pressed", "true");
@@ -139,7 +139,7 @@ test("Invite 2 to Party turns the planned seats into a party and keeps the board
     { name: "Lina", position: 2 },
   ]);
   await page.goto("/draft");
-  await page.getByRole("group", { name: "Plan For" }).getByRole("button", { name: "Team", exact: true }).click();
+  await choosePlanFor(page, "Team");
   const planFor = page.getByRole("region", { name: "Plan For" });
   await planFor.getByLabel("Fill From Stack").selectOption({ label: "Night Owls" });
   await expect(planFor.getByRole("list", { name: "Team Seats" })).toContainText("Tusk");

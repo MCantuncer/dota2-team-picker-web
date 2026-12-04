@@ -70,7 +70,12 @@ test("the ? button walks the page one control at a time and remembers it was ope
   // The lit control still works and moves the tour on.
   await page.getByRole("group", { name: "Role" }).getByRole("button", { name: "Mid" }).click();
   await expect(tip).toHaveAccessibleName("Who to Plan For");
-  await page.keyboard.press("ArrowRight");
+  // Opening the lit menu keeps the step and lights its values too; choosing one moves the tour on.
+  await page.getByRole("button", { name: "Plan For: Just Me" }).click();
+  const plans = page.getByRole("group", { name: "Plan For" });
+  await expect(plans).toBeVisible();
+  await expect(tip).toHaveAccessibleName("Who to Plan For");
+  await plans.getByRole("button", { name: "Just Me" }).click();
   await expect(tip).toHaveAccessibleName("Add Enemy Heroes");
   await page.keyboard.press("Escape");
   await expect(tip).toBeHidden();
