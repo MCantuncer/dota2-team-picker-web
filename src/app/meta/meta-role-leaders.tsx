@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Flag, type FlagKind, type FlagTone } from "@/components/flag";
 import { HeroPortrait } from "@/components/hero-frame";
+import { Icon } from "@/components/icon";
 import type { KeyboardEvent } from "react";
 import { ItemButton } from "@/components/item-card";
 import { PositionIcon } from "@/components/position-icon";
@@ -293,6 +294,8 @@ interface CardProps {
   art: ItemArt;
   heroes: Map<number, MetaHero>;
   onSelect: (id: number) => void;
+  /** For the card's place on the page: a phone shows only the first leader as a card. */
+  className?: string;
 }
 
 const CARD = "row-span-5 grid min-w-0 grid-rows-subgrid gap-0 overflow-hidden rounded-xl border border-line bg-surface [&>*+*]:border-t [&>*+*]:border-line";
@@ -300,7 +303,7 @@ const CARD = "row-span-5 grid min-w-0 grid-rows-subgrid gap-0 overflow-hidden ro
 export function LeaderCard({ h, i, all, ...p }: CardProps & { i: number; all: RoleHero[] }) {
   const notes = p.extras?.patchNotes?.[h.rate.id];
   return (
-    <article aria-label={p.hero.name} className={CARD}>
+    <article aria-label={p.hero.name} className={`${CARD} ${p.className ?? ""}`}>
       <CardTop hero={p.hero} rank={i + 1} tag={leaderTag(h, i, all, p.role)} line={`${POSITION_NAMES[p.role - 1]} in ${Math.round(h.share)}% of Games`} onSelect={() => p.onSelect(h.rate.id)} />
       <div className="grid content-start gap-y-3 px-4 py-4 sm:px-[18px]">
         <dl className="grid grid-cols-3 gap-x-3.5 gap-y-3">
@@ -324,11 +327,15 @@ export function LeaderCard({ h, i, all, ...p }: CardProps & { i: number; all: Ro
   );
 }
 
+/** A Dark Horse's flag: how far its win rate rose since the last patch. */
+function darkTag(h: RoleHero, oldPatch: string): LeaderTag {
+  return { text: `Up ${(change(h.rate, "win") ?? 0).toFixed(1)} Since ${oldPatch}`, kind: "up" };
+}
+
 export function DarkHorseCard({ h, ...p }: CardProps) {
-  const d = change(h.rate, "win") ?? 0;
   return (
-    <article aria-label={p.hero.name} className={CARD.replace("row-span-5", "row-span-4")}>
-      <CardTop hero={p.hero} tag={{ text: `Up ${d.toFixed(1)} Since ${p.oldPatch}`, kind: "up" }} onSelect={() => p.onSelect(h.rate.id)} />
+    <article aria-label={p.hero.name} className={`${CARD.replace("row-span-5", "row-span-4")} ${p.className ?? ""}`}>
+      <CardTop hero={p.hero} tag={darkTag(h, p.oldPatch)} onSelect={() => p.onSelect(h.rate.id)} />
       <dl className="grid grid-cols-3 content-start gap-3 px-4 py-4">
         <Stat label="Win Rate" value={`${h.rate.win.toFixed(1)}%`} />
         <Stat label="Picked" value={`${h.rate.pick.toFixed(1)}%`} />
@@ -345,6 +352,50 @@ export function DarkHorseCard({ h, ...p }: CardProps) {
     </article>
   );
 }
+
+/**
+ * A leader or Dark Horse as one row of a panel, for a phone (Leader and Five, Can's pick 2026-11-29): rank, face,
+ * name and win rate on the first line, its flag and the win rate's change since the last patch under it. It opens the
+ * hero card, as a card's art does.
+ */
+export function LeaderRow({ h, hero, rank, tag, oldPatch, onSelect }: { h: RoleHero; hero: MetaHero; rank?: number; tag: LeaderTag; oldPatch: string; onSelect: (id: number) => void }) {
+  const d = change(h.rate, "win");
+  const win = `${h.rate.win.toFixed(1)}%`;
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onSelect(h.rate.id)}
+        aria-label={`${hero.name}: ${tag.text}, ${win} win rate${d === null ? "" : `, ${signed(d)} since ${oldPatch}`}. Open ${hero.name}`}
+        // Under 375 px the face is smaller, so a flag like Highest Win Rate keeps one line beside its change.
+        className={`grid w-full items-center gap-3 px-3.5 py-3 text-left hover:bg-hover max-[374px]:gap-2.5 max-[374px]:px-3 ${rank === undefined ? "grid-cols-[64px_minmax(0,1fr)_18px] max-[374px]:grid-cols-[52px_minmax(0,1fr)_16px]" : "grid-cols-[16px_64px_minmax(0,1fr)_18px] max-[374px]:grid-cols-[14px_52px_minmax(0,1fr)_16px]"}`}
+      >
+        {rank !== undefined && <span className="text-center font-semibold tabular-nums text-muted">{rank}</span>}
+        <HeroPortrait portrait={hero.image} size={64} isFace />
+        <span className="grid min-w-0 gap-1">
+          <span className="flex items-baseline justify-between gap-2.5 text-base leading-tight font-semibold text-fg">
+            <span>{hero.name}</span>
+            <span className="tabular-nums">{win}</span>
+          </span>
+          <span className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-0.5 text-sm">
+            <span className="whitespace-nowrap">
+              <Flag kind={tag.kind} tone={tag.tone}>
+                {tag.text}
+              </Flag>
+            </span>
+            {rank !== undefined && d !== null && <span className={`ml-auto text-sm tabular-nums ${d >= 0 ? "text-radiant" : "text-dire"}`}>{signed(d)}</span>}
+          </span>
+        </span>
+        <span aria-hidden className="text-muted">
+          <Icon name="chevronRight" />
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** The rows' panel: shown on a phone only, where it stands in for the cards it lists. */
+const ROWS = "grid divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface md:hidden";
 
 /** What the marks and lines on the cards mean. */
 function CardKey() {
@@ -389,10 +440,18 @@ export function RoleLeaders({
         >
           <CardKey />
         </SectionHead>
+        {/* A phone shows the leader as its card and the next five as rows (Leader and Five); wider screens, six cards. */}
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {leaders.map((h, i) => (
-            <LeaderCard key={h.rate.id} {...card(h)} i={i} all={leaders} />
+            <LeaderCard key={h.rate.id} {...card(h)} i={i} all={leaders} className={i ? "max-md:hidden" : ""} />
           ))}
+          {leaders.length > 1 && (
+            <ul aria-label={`${POSITION_NAMES[role - 1]} Leaders 2 to ${leaders.length}`} className={ROWS}>
+              {leaders.slice(1).map((h, i) => (
+                <LeaderRow key={h.rate.id} h={h} hero={p.heroes.get(h.rate.id)!} rank={i + 2} tag={leaderTag(h, i + 1, leaders, role)} oldPatch={p.oldPatch} onSelect={p.onSelect} />
+              ))}
+            </ul>
+          )}
         </div>
       </section>
       {dark.length > 0 && (
@@ -400,8 +459,13 @@ export function RoleLeaders({
           <SectionHead title="Dark Horses" note={`The ${plural} that rose the most since ${p.oldPatch} without making the top six.`} />
           <div className={`grid gap-4 md:grid-cols-2 ${dark.length === 3 ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}>
             {dark.map((h) => (
-              <DarkHorseCard key={h.rate.id} {...card(h)} />
+              <DarkHorseCard key={h.rate.id} {...card(h)} className="max-md:hidden" />
             ))}
+            <ul aria-label="Dark Horses" className={ROWS}>
+              {dark.map((h) => (
+                <LeaderRow key={h.rate.id} h={h} hero={p.heroes.get(h.rate.id)!} tag={darkTag(h, p.oldPatch)} oldPatch={p.oldPatch} onSelect={p.onSelect} />
+              ))}
+            </ul>
           </div>
         </section>
       )}
